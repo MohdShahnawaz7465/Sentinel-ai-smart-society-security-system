@@ -527,7 +527,7 @@ def edit_family_member_from_profile(
 
     ctk.CTkLabel(
         window,
-        text="✏️ Edit Family Member",
+        text="Edit Family Member",
         font=FONTS["page_title"],
         text_color=COLORS["text"],
     ).pack(pady=(25, 5))
@@ -632,13 +632,13 @@ def edit_family_member_from_profile(
 
     ctk.CTkButton(
         form_frame,
-        text="📷 Change Profile Photo",
+        text="Change Profile Photo",
         width=220,
         height=SIZES["button_height"],
         command=select_new_photo,
         fg_color=COLORS["primary"],
         hover_color=COLORS["primary_hover"],
-        text_color=COLORS["text"],
+        text_color="#FFFFFF",
         font=FONTS["button"],
         corner_radius=10,
     ).pack(pady=(0, 12))
@@ -780,13 +780,13 @@ def edit_family_member_from_profile(
 
     ctk.CTkButton(
         button_frame,
-        text="💾 Save Changes",
+        text="Save Changes",
         width=190,
         height=SIZES["button_height"],
         command=save_changes,
         fg_color=COLORS["primary"],
         hover_color=COLORS["primary_hover"],
-        text_color=COLORS["text"],
+        text_color="#FFFFFF",
         font=FONTS["button"],
         corner_radius=10,
     ).pack(side="left", padx=8)
@@ -993,7 +993,7 @@ def change_resident_password(resident_id):
 
     ctk.CTkLabel(
         window,
-        text="🔐 Change Password",
+        text="Change Password",
         font=FONTS["page_title"],
         text_color=COLORS["text"],
     ).pack(
@@ -1235,7 +1235,7 @@ def change_resident_password(resident_id):
         command=update_password,
         fg_color=COLORS["primary"],
         hover_color=COLORS["primary_hover"],
-        text_color=COLORS["text"],
+        text_color="#FFFFFF",
         font=FONTS["button"],
         corner_radius=10,
     ).pack(
@@ -1278,7 +1278,7 @@ def request_profile_update(
 
     ctk.CTkLabel(
         window,
-        text="✏️ Request Profile Update",
+        text="Request Profile Update",
         font=FONTS["section_title"],
         text_color=COLORS["text"],
     ).pack(
@@ -1499,13 +1499,13 @@ def request_profile_update(
 
     ctk.CTkButton(
         window,
-        text="📨 Submit Request",
+        text="Submit Request",
         width=400,
         height=SIZES["button_height"],
         command=submit_request,
         fg_color=COLORS["primary"],
         hover_color=COLORS["primary_hover"],
-        text_color=COLORS["text"],
+        text_color="#FFFFFF",
         font=FONTS["button"],
         corner_radius=10,
     ).pack(
@@ -1590,7 +1590,7 @@ def show_resident_profile(
     # -------------------------------------------------
     title = ctk.CTkLabel(
         profile_page,
-        text="👤 My Profile",
+        text="My Profile",
         font=FONTS["page_title"],
         text_color=COLORS["text"],
     )
@@ -1618,7 +1618,7 @@ def show_resident_profile(
         ),
         fg_color=COLORS["primary"],
         hover_color=COLORS["primary_hover"],
-        text_color=COLORS["text"],
+        text_color="#FFFFFF",
         font=FONTS["button"],
         corner_radius=10,
     )
@@ -1967,7 +1967,7 @@ def show_resident_profile(
 
             ctk.CTkLabel(
                 photo_frame,
-                text="👤",
+                text="",
                 font=FONTS["page_title"],
                 text_color=COLORS["text"],
             ).pack()
@@ -1976,7 +1976,7 @@ def show_resident_profile(
 
         ctk.CTkLabel(
             photo_frame,
-            text="👤",
+            text="",
             font=FONTS["page_title"],
             text_color=COLORS["text"],
         ).pack()
@@ -2020,7 +2020,7 @@ def show_resident_profile(
     # Block / Flat
     ctk.CTkLabel(
         info_frame,
-        text=f"🏠 Block {block or '-'}  •  Flat {flat_number or '-'}",
+        text=f"Block {block or '-'}  •  Flat {flat_number or '-'}",
         font=FONTS["body"],
         text_color=COLORS["text"],
     ).pack(
@@ -2106,7 +2106,7 @@ def show_resident_profile(
 
     ctk.CTkLabel(
         personal_card,
-        text="📋 Personal Information",
+        text="Personal Information",
         font=FONTS["section_title"],
         text_color=COLORS["text"],
     ).pack(
@@ -2160,7 +2160,7 @@ def show_resident_profile(
 
     ctk.CTkLabel(
         security_card,
-        text="🔐 Society & Security",
+        text="Society & Security",
         font=FONTS["section_title"],
         text_color=COLORS["text"],
     ).pack(
@@ -2230,7 +2230,7 @@ def show_resident_profile(
 
     ctk.CTkLabel(
         family_header,
-        text="👨👩👧 Family Members",
+        text="Family Members",
         font=FONTS["section_title"],
         text_color=COLORS["text"],
     ).pack(
@@ -2239,7 +2239,7 @@ def show_resident_profile(
 
     ctk.CTkButton(
         family_header,
-        text="➕ Add Family Member",
+        text="Add Family Member",
         width=190,
         height=SIZES["button_height"],
         font=FONTS["button"],
@@ -2250,7 +2250,7 @@ def show_resident_profile(
         ),
         fg_color=COLORS["primary"],
         hover_color=COLORS["primary_hover"],
-        text_color=COLORS["text"],
+        text_color="#FFFFFF",
         corner_radius=10,
     ).pack(
         side="right"
@@ -2348,7 +2348,7 @@ def show_resident_profile(
 
                     ctk.CTkLabel(
                         image_frame,
-                        text="👤",
+                        text="",
                         font=FONTS["page_title"],
                         text_color=COLORS["text"],
                     ).pack()
@@ -2357,7 +2357,7 @@ def show_resident_profile(
 
                 ctk.CTkLabel(
                     image_frame,
-                    text="👤",
+                    text="",
                     font=FONTS["page_title"],
                     text_color=COLORS["text"],
                 ).pack()
@@ -2440,7 +2440,7 @@ def show_resident_profile(
 
             ctk.CTkButton(
                 member_actions,
-                text="✏️ Edit",
+                text="Edit",
                 width=105,
                 height=SIZES["button_height"],
                 command=lambda selected_id=member_id: (
@@ -2453,7 +2453,7 @@ def show_resident_profile(
                 ),
                 fg_color=COLORS["primary"],
                 hover_color=COLORS["primary_hover"],
-                text_color=COLORS["text"],
+                text_color="#FFFFFF",
                 font=FONTS["button"],
                 corner_radius=10,
             ).pack(pady=4)
@@ -2477,14 +2477,14 @@ def show_resident_profile(
                         selected_id
                     )
                 ),
-                text_color=COLORS["text"],
+                text_color="#FFFFFF",
                 font=FONTS["button"],
                 corner_radius=10,
             ).pack(pady=4)
 
             ctk.CTkButton(
                 member_actions,
-                text="🗑️ Delete",
+                text="Delete",
                 width=105,
                 height=SIZES["button_height"],
                 fg_color=COLORS["danger"],
@@ -2497,7 +2497,7 @@ def show_resident_profile(
                         selected_id
                     )
                 ),
-                text_color=COLORS["text"],
+                text_color="#FFFFFF",
                 font=FONTS["button"],
                 corner_radius=10,
             ).pack(pady=4)
@@ -2594,7 +2594,7 @@ def show_resident_profile(
 
     ctk.CTkLabel(
         access_card,
-        text="🕐 Recent Access Activity",
+        text="Recent Access Activity",
         font=FONTS["section_title"],
         text_color=COLORS["text"],
     ).pack(
@@ -2767,7 +2767,7 @@ def show_resident_profile(
 
     ctk.CTkLabel(
         history_card,
-        text="👥 Visitor & Guest History",
+        text="Visitor & Guest History",
         font=FONTS["section_title"],
         text_color=COLORS["text"],
     ).pack(
@@ -2825,7 +2825,7 @@ def show_resident_profile(
 
         ctk.CTkLabel(
             history_content,
-            text="🚪 Visitors",
+            text="Visitors",
             font=FONTS["card_title"],
             text_color=COLORS["text"],
         ).pack(
@@ -2955,7 +2955,7 @@ def show_resident_profile(
 
         ctk.CTkLabel(
             history_content,
-            text="🎫 Guests",
+            text="Guests",
             font=FONTS["card_title"],
             text_color=COLORS["text"],
         ).pack(
@@ -3083,7 +3083,7 @@ def show_resident_profile(
         # Visitors
         visitor_title = ctk.CTkLabel(
             history_content,
-            text="🚪 Visitors",
+            text="Visitors",
             font=FONTS["card_title"],
             text_color=COLORS["text"],
         )
@@ -3157,7 +3157,7 @@ def show_resident_profile(
         # Guests
         ctk.CTkLabel(
             history_content,
-            text="🎫 Guests",
+            text="Guests",
             font=FONTS["card_title"],
             text_color=COLORS["text"],
         ).pack(
@@ -3188,7 +3188,7 @@ def show_resident_profile(
 
                 ctk.CTkLabel(
                     row,
-                    text=f"🎫 {name} • Guest",
+                    text=f"{name} • Guest",
                     font=FONTS["body_bold"],
                     text_color=COLORS["text"],
                 ).pack(
@@ -3229,7 +3229,7 @@ def show_resident_profile(
         command=show_all_history,
         fg_color=COLORS["primary"],
         hover_color=COLORS["primary_hover"],
-        text_color=COLORS["text"],
+        text_color="#FFFFFF",
         font=FONTS["button"],
         corner_radius=10,
         height=SIZES["button_height"],
@@ -3245,7 +3245,7 @@ def show_resident_profile(
         command=show_visitors,
         fg_color=COLORS["primary"],
         hover_color=COLORS["primary_hover"],
-        text_color=COLORS["text"],
+        text_color="#FFFFFF",
         font=FONTS["button"],
         corner_radius=10,
         height=SIZES["button_height"],
@@ -3261,7 +3261,7 @@ def show_resident_profile(
         command=show_guests,
         fg_color=COLORS["primary"],
         hover_color=COLORS["primary_hover"],
-        text_color=COLORS["text"],
+        text_color="#FFFFFF",
         font=FONTS["button"],
         corner_radius=10,
         height=SIZES["button_height"],
@@ -3290,7 +3290,7 @@ def show_resident_profile(
 
     ctk.CTkLabel(
         account_card,
-        text="🔐 Account & Security",
+        text="Account & Security",
         font=FONTS["section_title"],
         text_color=COLORS["text"],
     ).pack(
@@ -3332,7 +3332,7 @@ def show_resident_profile(
 
     ctk.CTkButton(
         account_card,
-        text="🔑 Change Password",
+        text="Change Password",
         width=200,
         height=SIZES["button_height"],
         command=lambda: change_resident_password(
@@ -3340,7 +3340,7 @@ def show_resident_profile(
         ),
         fg_color=COLORS["primary"],
         hover_color=COLORS["primary_hover"],
-        text_color=COLORS["text"],
+        text_color="#FFFFFF",
         font=FONTS["button"],
         corner_radius=10,
     ).pack(
@@ -3366,7 +3366,7 @@ def show_resident_profile(
 
     ctk.CTkLabel(
         update_card,
-        text="✏️ Profile Update",
+        text="Profile Update",
         font=FONTS["section_title"],
         text_color=COLORS["text"],
     ).pack(
@@ -3521,7 +3521,7 @@ def show_resident_profile(
         ),
         fg_color=COLORS["primary"],
         hover_color=COLORS["primary_hover"],
-        text_color=COLORS["text"],
+        text_color="#FFFFFF",
         font=FONTS["button"],
         corner_radius=10,
     )
