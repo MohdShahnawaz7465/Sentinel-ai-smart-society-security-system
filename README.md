@@ -1,128 +1,171 @@
-# Sentinel AI — Smart Society Security System
+# Sentinel AI — Smart Residential Society Security System
 
-A Python desktop prototype for residential gate security, with face recognition, PIN-protected camera access, resident-approved visitor entry and separate Manager, Resident and Staff portals.
+A full-stack residential security and society operations platform featuring **YuNet + SFace 128-D deep face recognition**, a **FastAPI Mobile/Web Resident Companion**, **PIN-protected gate camera & QR guest passes**, **multi-society data isolation**, and a clean **Upstream White SaaS** desktop interface across Manager, Resident, and Security/Service Staff portals.
 
-**Project status:** actively developed. Society-aware access checks and operational modules are implemented; full multi-society onboarding, storage isolation and recognition improvements remain in progress.
+---
 
-## Why Sentinel AI?
+## System Architecture
 
-A society gate needs more than a face label. Visitor entry also depends on the destination flat, resident approval, blacklist status and the current entry/exit state. Sentinel combines these checks with gate workflows and role-specific interfaces.
+```mermaid
+flowchart TB
+    subgraph Clients["Client Interfaces"]
+        D["Desktop Application<br/>(CustomTkinter • main.py)"]
+        M["Mobile / Web Resident Companion<br/>(HTML5/JS • api/static/index.html)"]
+        G["Gate Camera Engine<br/>(PIN-Protected • gate_camera.py)"]
+    end
 
-## Features
+    subgraph Backend["Application & AI Services"]
+        API["FastAPI Companion Server<br/>(api/server.py • HMAC Auth)"]
+        AI["Face Recognition Pipeline<br/>(YuNet + SFace 128-D / LBPH Fallback)"]
+        QR["Digital Guest Pass Engine<br/>(gate_pass/generate_qr.py & scan_qr.py)"]
+    end
 
-- Separate Manager, Resident, Security Staff and Service Staff workflows.
-- Society selection by name/unique ID, followed by a shared Society PIN and individual account login.
-- A front-screen gate camera launcher protected by a separate Gate Camera PIN.
-- Resident approval/rejection of visitor requests for the requested flat.
-- Blacklist checks, visitor logs and entry/exit tracking.
-- Staff attendance, gate shifts, patrols and incidents.
-- Flat work assignments, complaints, maintenance payments and Emergency/SOS requests.
-- Society documents with audience controls, acknowledgements and download history.
-- Manager dashboards, date-filtered reports, CSV/PDF exports and audit history.
-- Society ownership checks across implemented database adapters, including checks for linked records and transactional updates.
+    subgraph Data["Society-Isolated Persistence"]
+        CTX["ContextVar Session & Ownership Guard<br/>(society_session.py • sentinel_society_records)"]
+        DB[("SQLite Database<br/>(society.db • 59 Tables)")]
+        FS["Scoped Storage<br/>(dataset/, trainer1/, models/, gate_pass/)"]
+    end
 
-## Technology
+    D --> CTX
+    M <-->|"REST + Bearer Token"| API
+    API --> CTX
+    API --> QR
+    G --> AI
+    G --> CTX
+    D --> QR
+    CTX --> DB
+    AI --> FS
+    QR --> FS
+```
 
-| Area | Implementation |
-|---|---|
-| Language | Python; development environment uses Python 3.12.10 |
-| Desktop UI | CustomTkinter with a shared theme |
-| Database | SQLite |
-| Face recognition | OpenCV LBPH (`opencv-contrib-python`) |
-| Images | Pillow and NumPy |
-| Charts | Matplotlib |
-| QR passes | `qrcode` |
-| Speech | `pyttsx3` |
-| PDF reports | ReportLab |
-| Configuration | `python-dotenv` |
-| Tests | Python `unittest` and disposable SQLite fixtures |
+---
 
-## Recognition approach and current limits
+## Major Capabilities & Upgrades
 
-The current recognition pipeline trains an LBPH recognizer from locally captured face images and uses a label-to-person mapping to resolve identities. Private datasets, identity labels and trained model files are excluded from this repository.
+- **Upstream White SaaS Desktop UI**:
+  - Clean light-mode design system ([ui/theme.py](ui/theme.py)) with `#F8FAFC` slate canvas, `#FFFFFF` elevated cards, `1px #E2E8F0` hairline borders, `#0F172A` deep ink typography, custom Sentinel AI shield branding (`assets/sentinel_logo.png`, `assets/sentinel.ico`), active sidebar route highlighting, and responsive scrollable grids.
+- **FastAPI Mobile & Web Resident Companion (`api/`)**:
+  - Residents can access their flat portal from any phone or browser on the local network (`http://localhost:8000` or `http://<PC-IP>:8000`).
+  - Supports Society PIN + Resident credential login with stateless **HMAC-SHA256** bearer tokens (`api/auth.py`), live gate visitor approvals/rejections, **Pre-Invite Guest (Instant 24h QR Pass)**, **Maintenance Complaints**, **Notices**, and **Emergency SOS** dispatch.
+  - Can be launched directly from the Manager sidebar (`Start Mobile Web Portal`) or standalone via `run_companion_api.bat`.
+- **Deep Face Recognition (YuNet + SFace 128-D)**:
+  - Upgraded from Haar + LBPH to **OpenCV YuNet** CNN face detection and **SFace** 128-D deep embeddings (`security/sface_engine.py`) with cosine-similarity matching (`0.363` threshold), society-scoped prototype galleries (`sface_embeddings.npz`), automatic LBPH fallback, and non-blocking threaded voice feedback (`recognize_face.py`).
+- **Multi-Society Data & Model Isolation**:
+  - Supports multiple independent residential societies on one installation via `sentinel_societies`, `sentinel_society_records`, and `ContextVar`-scoped transactions (`database/society_session.py`), keeping residents, staff, visitors, logs, reports, and trained face datasets strictly partitioned.
+- **Role-Specific Portals & Gate Workflows**:
+  - **Society Manager**: Command Center dashboard, Matplotlib analytics, resident/staff/visitor registries, blacklist, shift/patrol management, document distribution, complaints, maintenance billing, CSV/PDF reports, and audit logs.
+  - **Resident Portal**: Left-sidebar navigation with flat overview, family directory, guest pass history, visitor approvals, complaints, maintenance payments, documents, and Emergency SOS.
+  - **Security & Service Staff Portal**: QR pass scanning, visitor verification, gate shift/patrol tracking, incident reporting, and assigned flat work orders.
 
-Recognition accuracy is still being improved. No measured accuracy figure or production-readiness claim is made. The current system has exhibited delayed detection and incorrect identity matches during development. A stronger recognition approach and society-specific datasets/models are planned after the remaining isolation work.
+---
 
-For visitors, a face match alone does not replace resident approval, blacklist checks or the relevant gate workflow.
+## Technology Stack
 
-## Project structure
+| Layer | Technology |
+| :--- | :--- |
+| **Language** | Python 3.12 |
+| **Desktop UI** | CustomTkinter (`5.2+`), Tkinter `ttk.Treeview`, Pillow (`PIL`) |
+| **Mobile / Web Companion** | FastAPI, Uvicorn, Pydantic, HTML5/CSS3/Vanilla JS |
+| **Computer Vision & AI** | OpenCV (`opencv-contrib-python`), YuNet CNN, SFace 128-D ONNX, LBPH fallback, NumPy |
+| **Database** | SQLite (`society.db` — 59 relational & society-ownership tables) |
+| **Analytics & Reporting** | Matplotlib (`FigureCanvasTkAgg`), ReportLab (PDF), CSV/Excel |
+| **QR & Audio** | `qrcode`, OpenCV `QRCodeDetector`, `pyttsx3` (threaded) |
+| **Testing & Audit** | Python `unittest`, disposable SQLite test fixtures, `final_project_audit.py` |
+
+---
+
+## Project Structure
 
 ```text
 Sentinel-APP/
-├── database/                 # Database adapters and ownership helpers
-├── pages/                    # Role-specific desktop pages
-├── security/                 # Security workflow components
-├── ui/                       # Shared theme, dashboard and charts
-├── utils/                    # Supporting utilities
-├── tests/                    # Regression and isolation tests
-├── main.py                   # Desktop application entry point
-├── gate_camera.py            # PIN-protected recognition launcher
-├── capture_faces.py          # Face capture workflow
-├── train_model.py            # LBPH training workflow
-├── recognize_face.py         # Recognition and gate workflow
-├── startup_check.py          # Startup checks
-├── final_project_audit.py    # Integration audit
-└── requirements.txt          # Python dependencies
+├── api/                        # FastAPI Resident Companion backend & mobile web UI
+│   ├── auth.py                 # Stateless HMAC-SHA256 bearer session tokens
+│   ├── server.py               # REST API endpoints & static web host
+│   └── static/index.html       # Mobile-responsive Upstream White SaaS web portal
+├── assets/                     # Brand assets (sentinel_logo.png, sentinel.ico)
+├── database/                   # 72 database adapters & multi-society isolation helpers
+├── gate_pass/                  # QR Guest Pass generator, camera scanner & viewer
+├── models/                     # OpenCV Zoo YuNet & SFace ONNX weights (gitignored)
+├── pages/                      # Role-specific desktop screens (70 modules)
+├── security/                   # SFace engine, AI security engine, alerts & trackers
+├── tests/                      # 36 unit & multi-society isolation test modules
+├── ui/                         # Shared theme, Command Center dashboard & analytics
+├── utils/                      # Logging & exception handling utilities
+├── main.py                     # Desktop application entry point
+├── gate_camera.py              # PIN-protected live gate recognition launcher
+├── train_model.py              # Society-scoped LBPH + SFace gallery trainer
+├── recognize_face.py           # Hybrid YuNet/SFace + LBPH live gate recognition
+├── seed_demo_data.py           # Safe fictional demo data seeder (--dry-run supported)
+├── final_project_audit.py      # Syntax, import, DB integrity & isolation audit
+├── run_sentinel.bat            # Desktop app launcher
+├── run_companion_api.bat       # Resident Companion API & Web server launcher
+└── requirements.txt            # Python dependencies
 ```
 
-Runtime directories and databases are generated locally and are not included in the public source repository.
+---
 
-## Local setup on Windows
+## Setup & Launch Instructions (Windows PowerShell)
 
-The project is developed on Windows with PowerShell. Use a fresh virtual environment after cloning.
-
+### 1. Environment Setup
 ```powershell
-git clone https://github.com/MohdShahnawaz7465/Sentinel-ai-smart-society-security-system.git
-Set-Location "Sentinel-ai-smart-society-security-system"
-
 py -3.12 -m venv venv
 .\venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Initialize the database and the current society foundation:
-
+Initialize the database foundation (if starting from a fresh checkout):
 ```powershell
 .\venv\Scripts\python.exe -m database.create_database
 .\venv\Scripts\python.exe -m database.society_db
-.\venv\Scripts\python.exe main.py
 ```
 
-Complete the initial Manager setup and society PIN configuration through the application. The Society PIN and Gate Camera PIN serve different purposes. Camera workflows require a working webcam and locally registered face data; no personal face data or pre-trained project model is supplied.
+### 2. Launching the Desktop Application
+- **One-click**: Double-click **`Run Sentinel AI.bat`** on the Desktop (or `run_sentinel.bat` inside `Sentinel-APP`).
+- **CLI**:
+  ```powershell
+  .\venv\Scripts\python.exe main.py
+  ```
 
-The current migration-stage portal guard can block access when more than one society is registered. Full multi-society onboarding is not enabled yet.
+### 3. Launching the Mobile/Web Resident Companion
+- **From Desktop App**: Log in to the Manager Portal and click **`Start Mobile Web Portal`** in the left sidebar.
+- **One-click Batch**: Double-click **`run_companion_api.bat`**.
+- **CLI**:
+  ```powershell
+  .\venv\Scripts\python.exe -m uvicorn api.server:app --host 0.0.0.0 --port 8000
+  ```
+- Open **`http://localhost:8000`** on your PC, or **`http://<YOUR-PC-IP>:8000`** on a phone connected to the same Wi-Fi network.
 
-## Validation
+### 4. Training Face Recognition (LBPH + SFace Embeddings)
+```powershell
+.\venv\Scripts\python.exe train_model.py --society-id 1
+```
 
-Run the integration audit and regression tests from the project root:
+### 5. Seeding Optional Demo Data
+```powershell
+.\venv\Scripts\python.exe seed_demo_data.py --dry-run
+.\venv\Scripts\python.exe seed_demo_data.py
+```
+
+---
+
+## Validation & Audit
+
+Run the full integration audit and unit test suite from the project root:
 
 ```powershell
 .\venv\Scripts\python.exe final_project_audit.py
 .\venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Tests added during development cover society ownership, foreign-record rejection, linked identities, rollback behavior, duplicate requests, concurrent entry/exit operations, PIN separation, camera cleanup and account/audit workflows. Passing tests does not establish face-recognition accuracy.
+---
 
-## Data handling
+## Data Privacy & Security Notes
 
-The public repository contains source code and documentation. Local database files, account data, face images, trained models, identity mappings, visitor passes, payment proofs, logs and exports must remain outside version control.
+- Local databases (`*.db`), ONNX model weights (`models/*.onnx`), face datasets (`dataset/`), trained galleries (`trainer1/`), QR passes (`gate_pass/`), logs, backups, and exports are excluded via `.gitignore`.
+- Society selection (`Society PIN`) and Gate Camera control (`Gate Camera PIN`) enforce separate PIN credentials, and all resident/staff/manager passwords use salted `PBKDF2-SHA256` (`310,000` iterations).
 
-Screenshots and assets are excluded by default until individually reviewed. Future demos should use fictional records and consenting participants. Operational database backups should be maintained separately from GitHub source backups.
-
-## Roadmap
-
-- [x] Role-specific portals and operational gate workflows.
-- [x] Society registry, Society PIN and separate Gate Camera PIN foundation.
-- [x] Society isolation for implemented operational modules, reports and Manager audit workflows.
-- [ ] Society-specific settings, backups and data exports.
-- [ ] Final query and attachment-storage isolation audit.
-- [ ] Society-specific face datasets, models and labels.
-- [ ] Complete new-society registration and Manager onboarding.
-- [ ] End-to-end multi-society validation.
-- [ ] Recognition accuracy evaluation and a stronger face-recognition approach.
-- [ ] Reviewed screenshots and a demonstration video using fictional data.
+---
 
 ## Author
 
-**Mohd Shahnawaz** — B.Tech CSE/IT student, building practical Python and AI projects.
-
-[GitHub profile](https://github.com/MohdShahnawaz7465)
+**Mohd Shahnawaz** — B.Tech CSE/IT  
+[GitHub Profile](https://github.com/MohdShahnawaz7465)
