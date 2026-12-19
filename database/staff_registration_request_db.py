@@ -11,6 +11,15 @@ completed before the profile can be used by recognition workflows.
 import sqlite3
 
 from database.create_database import get_connection
+from database.society_session import begin_account_scope, get_current_society
+from database.staff_registration_scope import (
+    begin_registration_write,
+    bind_existing_registration_request,
+    map_new_registration_request,
+    registration_request_condition,
+)
+from database.staff_scope import staff_condition
+from database.visit_scope import legacy_available
 
 
 SECURITY = "SECURITY"
@@ -168,10 +177,12 @@ def submit_staff_registration_request(
     cursor = conn.cursor()
 
     try:
-        cursor.execute("""
+        society_id = begin_registration_write(conn)
+        cursor.execute(f"""
             SELECT id
             FROM staff_registration_requests
-            WHERE LOWER(TRIM(phone)) = LOWER(TRIM(?))
+            WHERE {registration_request_condition()}
+              AND LOWER(TRIM(phone)) = LOWER(TRIM(?))
               AND UPPER(COALESCE(request_status, 'PENDING')) = 'PENDING'
             LIMIT 1
         """, (phone,))
@@ -215,14 +226,20 @@ def submit_staff_registration_request(
         ))
 
         request_id = cursor.lastrowid
+        map_new_registration_request(conn, society_id, request_id)
         conn.commit()
         return request_id
 
     except sqlite3.IntegrityError as error:
         conn.rollback()
-        raise ValueError(
-            "A pending registration request already exists for this phone."
-        ) from error
+        # Keep the historical duplicate-phone error only for the old global
+        # index during migration. Other integrity failures (including ownership
+        # map failures) must not be misreported as duplicate applicants.
+        if "idx_staff_registration_pending_phone" in str(error):
+            raise ValueError(
+                "A pending registration request already exists for this phone."
+            ) from error
+        raise
 
     except Exception:
         conn.rollback()
@@ -240,7 +257,7 @@ def get_staff_registration_request(request_id):
         cursor.execute(f"""
             SELECT {REQUEST_COLUMNS}
             FROM staff_registration_requests
-            WHERE id = ?
+            WHERE id = ? AND {registration_request_condition()}
         """, (request_id,))
         return _request_to_dict(cursor.fetchone())
     finally:
@@ -255,7 +272,7 @@ def get_staff_registration_requests(
 ):
     """Return registration requests newest first with optional filters."""
 
-    clauses = []
+    clauses = [registration_request_condition()]
     params = []
 
     if request_status and _upper(request_status) != "ALL":
@@ -280,9 +297,7 @@ def get_staff_registration_requests(
         """)
         params.extend([pattern] * 5)
 
-    where_sql = ""
-    if clauses:
-        where_sql = "WHERE " + " AND ".join(clauses)
+    where_sql = "WHERE " + " AND ".join(clauses)
 
     params.append(max(1, min(int(limit), 1000)))
 
@@ -314,7 +329,8 @@ def get_requests_awaiting_face_enrollment(limit=300):
         cursor.execute(f"""
             SELECT {REQUEST_COLUMNS}
             FROM staff_registration_requests
-            WHERE UPPER(request_status) = 'APPROVED'
+            WHERE {registration_request_condition()}
+              AND UPPER(request_status) = 'APPROVED'
               AND UPPER(COALESCE(face_enrollment_status, 'NOT_STARTED'))
                     != 'COMPLETED'
             ORDER BY id DESC
@@ -410,17 +426,19 @@ def approve_staff_registration_request(
     cursor = conn.cursor()
 
     try:
+        society_id = begin_registration_write(conn, request_id, manager_id)
         cursor.execute(f"""
             SELECT {REQUEST_COLUMNS}
             FROM staff_registration_requests
-            WHERE id = ?
+            WHERE id = ? AND {registration_request_condition()}
         """, (request_id,))
         request = _request_to_dict(cursor.fetchone())
 
         if request is None:
-            raise ValueError("Staff registration request was not found.")
+            raise ValueError("Staff registration request was not found in this society.")
 
         if request["request_status"] == APPROVED:
+            conn.commit()
             return {
                 "request_id": request["id"],
                 "profile_id": request["approved_profile_id"],
@@ -435,8 +453,19 @@ def approve_staff_registration_request(
             )
 
         profile_id = _create_approved_profile(cursor, request)
+        profile_table = (
+            "security_staff" if request["staff_group"] == SECURITY
+            else "society_service_staff"
+        )
+        # This profile was created in this same transaction. Insert its ownership
+        # record directly; the general-purpose mapper intentionally refuses to
+        # claim unmapped rows once multiple societies exist.
+        cursor.execute(
+            "INSERT INTO sentinel_society_records(table_name,record_key,society_id) VALUES(?,?,?)",
+            (profile_table, str(profile_id), society_id),
+        )
 
-        cursor.execute("""
+        cursor.execute(f"""
             UPDATE staff_registration_requests
             SET
                 request_status = 'APPROVED',
@@ -447,6 +476,7 @@ def approve_staff_registration_request(
                 face_enrollment_status = 'NOT_STARTED',
                 reviewed_time = datetime('now', 'localtime')
             WHERE id = ?
+              AND {registration_request_condition()}
               AND request_status = 'PENDING'
         """, (
             manager_id,
@@ -490,7 +520,8 @@ def reject_staff_registration_request(
     cursor = conn.cursor()
 
     try:
-        cursor.execute("""
+        begin_registration_write(conn, request_id, manager_id)
+        cursor.execute(f"""
             UPDATE staff_registration_requests
             SET
                 request_status = 'REJECTED',
@@ -499,6 +530,7 @@ def reject_staff_registration_request(
                 review_notes = ?,
                 reviewed_time = datetime('now', 'localtime')
             WHERE id = ?
+              AND {registration_request_condition()}
               AND request_status = 'PENDING'
         """, (manager_id, manager_name, review_notes, request_id))
 
@@ -522,12 +554,26 @@ def cancel_staff_registration_request(request_id, phone):
     cursor = conn.cursor()
 
     try:
-        cursor.execute("""
+        society_id = begin_account_scope(conn)
+        if society_id is None:
+            conn.rollback()
+            return False
+        visible = cursor.execute(f"""
+            SELECT id FROM staff_registration_requests
+            WHERE id = ? AND {registration_request_condition()}
+              AND LOWER(TRIM(phone)) = LOWER(TRIM(?))
+              AND UPPER(COALESCE(request_status, 'PENDING')) = 'PENDING'
+        """, (request_id, phone)).fetchone()
+        if visible is None:
+            conn.rollback()
+            return False
+        bind_existing_registration_request(conn, society_id, request_id)
+        cursor.execute(f"""
             UPDATE staff_registration_requests
             SET
                 request_status = 'CANCELLED',
                 reviewed_time = datetime('now', 'localtime')
-            WHERE id = ?
+            WHERE id = ? AND {registration_request_condition()}
               AND LOWER(TRIM(phone)) = LOWER(TRIM(?))
               AND request_status = 'PENDING'
         """, (request_id, phone))
@@ -550,10 +596,15 @@ def mark_staff_face_enrollment_started(request_id):
     cursor = conn.cursor()
 
     try:
-        cursor.execute("""
+        society_id = begin_registration_write(conn, request_id)
+        if not legacy_available(conn, society_id):
+            raise PermissionError(
+                "Face enrollment is paused until society-specific face storage is implemented."
+            )
+        cursor.execute(f"""
             UPDATE staff_registration_requests
             SET face_enrollment_status = 'IN_PROGRESS'
-            WHERE id = ?
+            WHERE id = ? AND {registration_request_condition()}
               AND request_status = 'APPROVED'
               AND approved_profile_id IS NOT NULL
               AND UPPER(COALESCE(face_enrollment_status, 'NOT_STARTED'))
@@ -562,6 +613,9 @@ def mark_staff_face_enrollment_started(request_id):
         changed = cursor.rowcount
         conn.commit()
         return changed > 0
+    except (PermissionError, ValueError):
+        conn.rollback()
+        return False
     except Exception:
         conn.rollback()
         raise
@@ -574,7 +628,12 @@ def mark_staff_face_enrollment_failed(request_id, error_message=""):
     cursor = conn.cursor()
 
     try:
-        cursor.execute("""
+        society_id = begin_registration_write(conn, request_id)
+        if not legacy_available(conn, society_id):
+            raise PermissionError(
+                "Face enrollment is paused until society-specific face storage is implemented."
+            )
+        cursor.execute(f"""
             UPDATE staff_registration_requests
             SET
                 face_enrollment_status = 'FAILED',
@@ -583,7 +642,7 @@ def mark_staff_face_enrollment_failed(request_id, error_message=""):
                     WHEN review_notes IS NULL OR TRIM(review_notes) = '' THEN ?
                     ELSE review_notes || '\nFace enrollment: ' || ?
                 END
-            WHERE id = ?
+            WHERE id = ? AND {registration_request_condition()}
               AND request_status = 'APPROVED'
         """, (
             _clean(error_message),
@@ -594,6 +653,9 @@ def mark_staff_face_enrollment_failed(request_id, error_message=""):
         changed = cursor.rowcount
         conn.commit()
         return changed > 0
+    except (PermissionError, ValueError):
+        conn.rollback()
+        return False
     except Exception:
         conn.rollback()
         raise
@@ -609,10 +671,15 @@ def complete_staff_face_enrollment(request_id, face_folder):
     cursor = conn.cursor()
 
     try:
+        society_id = begin_registration_write(conn, request_id)
+        if not legacy_available(conn, society_id):
+            raise PermissionError(
+                "Face enrollment is paused until society-specific face datasets, labels and models are implemented."
+            )
         cursor.execute(f"""
             SELECT {REQUEST_COLUMNS}
             FROM staff_registration_requests
-            WHERE id = ?
+            WHERE id = ? AND {registration_request_condition()}
         """, (request_id,))
         request = _request_to_dict(cursor.fetchone())
 
@@ -632,13 +699,19 @@ def complete_staff_face_enrollment(request_id, face_folder):
             profile_table = "society_service_staff"
             person_type = "Service Staff"
 
+        if not cursor.execute(
+            f"SELECT 1 FROM {profile_table} WHERE id=? AND {staff_condition(profile_table)}",
+            (profile_id,),
+        ).fetchone():
+            raise PermissionError("Approved staff profile is unavailable in this society.")
+
         cursor.execute(f"""
             UPDATE {profile_table}
             SET
                 face_folder = ?,
                 face_status = 'REGISTERED',
                 status = 'ACTIVE'
-            WHERE id = ?
+            WHERE id = ? AND {staff_condition(profile_table)}
         """, (face_folder, profile_id))
 
         if cursor.rowcount != 1:
@@ -653,36 +726,43 @@ def complete_staff_face_enrollment(request_id, face_folder):
         registry = cursor.fetchone()
 
         if registry:
+            owner = cursor.execute(
+                "SELECT society_id FROM sentinel_society_records WHERE table_name='face_registry' AND record_key=?",
+                (str(registry[0]),),
+            ).fetchone()
+            if owner and int(owner[0]) != society_id:
+                raise PermissionError("Face registry entry belongs to another society.")
+            if not owner:
+                if not legacy_available(conn, society_id):
+                    raise PermissionError("Face registry ownership is not verified.")
+                cursor.execute(
+                    "INSERT INTO sentinel_society_records(table_name,record_key,society_id) VALUES('face_registry',?,?)",
+                    (str(registry[0]), society_id),
+                )
             cursor.execute("""
                 UPDATE face_registry
-                SET
-                    person_name = ?,
-                    dataset_path = ?
+                SET person_name = ?, dataset_path = ?
                 WHERE id = ?
             """, (request["full_name"], face_folder, registry[0]))
         else:
             cursor.execute("""
                 INSERT INTO face_registry(
-                    person_name,
-                    person_type,
-                    person_id,
-                    dataset_path
-                )
-                VALUES (?, ?, ?, ?)
-            """, (
-                request["full_name"],
-                person_type,
-                profile_id,
-                face_folder,
-            ))
+                    person_name, person_type, person_id, dataset_path
+                ) VALUES (?, ?, ?, ?)
+            """, (request["full_name"], person_type, profile_id, face_folder))
+            registry_id = cursor.lastrowid
+            cursor.execute(
+                "INSERT INTO sentinel_society_records(table_name,record_key,society_id) VALUES('face_registry',?,?)",
+                (str(registry_id), society_id),
+            )
 
-        cursor.execute("""
+        cursor.execute(f"""
             UPDATE staff_registration_requests
             SET
                 face_enrollment_status = 'COMPLETED',
                 face_folder = ?,
                 face_enrolled_time = datetime('now', 'localtime')
-            WHERE id = ?
+            WHERE id = ? AND {registration_request_condition()}
         """, (face_folder, request_id))
 
         conn.commit()
@@ -711,7 +791,7 @@ def staff_registration_request_counts():
     cursor = conn.cursor()
 
     try:
-        cursor.execute("""
+        cursor.execute(f"""
             SELECT
                 COUNT(*),
                 SUM(CASE WHEN request_status = 'PENDING' THEN 1 ELSE 0 END),
@@ -729,6 +809,7 @@ def staff_registration_request_counts():
                     THEN 1 ELSE 0
                 END)
             FROM staff_registration_requests
+            WHERE {registration_request_condition()}
         """)
         row = cursor.fetchone() or (0, 0, 0, 0, 0, 0, 0)
         return {
