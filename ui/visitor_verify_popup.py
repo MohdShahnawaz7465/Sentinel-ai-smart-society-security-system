@@ -317,7 +317,7 @@ class VisitorVerifyPopup(ctk.CTkToplevel):
             fg_color=COLORS["success"],
             hover_color=COLORS["staff_hover"],
             command=self.allow_entry,
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         )
@@ -335,7 +335,7 @@ class VisitorVerifyPopup(ctk.CTkToplevel):
             fg_color=COLORS["danger"],
             hover_color=COLORS["danger_hover"],
             command=self.close_popup,
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         )
