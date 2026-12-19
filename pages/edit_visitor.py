@@ -33,12 +33,13 @@ TRAIN_SCRIPT = os.path.join(
 )
 
 
+from ui.theme import COLORS, FONTS, SIZES, configure_root, initialize_theme
+
 # ==========================================================
 # THEME
 # ==========================================================
 
-ctk.set_appearance_mode("dark")
-ctk.set_default_color_theme("blue")
+initialize_theme()
 
 
 # ==========================================================
@@ -50,6 +51,7 @@ class EditVisitorApp(ctk.CTk):
     def __init__(self, visitor_id):
 
         super().__init__()
+        configure_root(self)
 
         self.visitor_id = visitor_id
 
@@ -85,7 +87,7 @@ class EditVisitorApp(ctk.CTk):
 
         ctk.CTkLabel(
             self,
-            text="✏ Edit Visitor",
+            text="Edit Visitor",
             font=("Segoe UI", 28, "bold")
         ).pack(pady=(20, 10))
 
@@ -194,7 +196,7 @@ class EditVisitorApp(ctk.CTk):
 
         ctk.CTkLabel(
             left,
-            text="👤 Visitor Type"
+            text="Visitor Type"
         ).pack(anchor="w")
 
         self.type_combo = ctk.CTkComboBox(
@@ -296,7 +298,7 @@ class EditVisitorApp(ctk.CTk):
 
         self.preview = ctk.CTkLabel(
             right,
-            text="📷\nNo Photo",
+            text="\nNo Photo",
             width=220,
             height=220,
             font=("Segoe UI", 18),
@@ -307,7 +309,7 @@ class EditVisitorApp(ctk.CTk):
 
         ctk.CTkButton(
             right,
-            text="📁 Browse Photo",
+            text="Browse Photo",
             width=180,
             height=42,
             command=self.select_image
@@ -327,13 +329,13 @@ class EditVisitorApp(ctk.CTk):
 
         ctk.CTkLabel(
             right,
-            text="🪪 ID Proof",
+            text="ID Proof",
             font=("Segoe UI", 18, "bold")
         ).pack(pady=(25, 10))
 
         ctk.CTkButton(
             right,
-            text="📁 Browse ID Proof",
+            text="Browse ID Proof",
             width=180,
             command=self.select_id_proof
         ).pack()
@@ -352,13 +354,13 @@ class EditVisitorApp(ctk.CTk):
 
         ctk.CTkLabel(
             right,
-            text="🤖 Face Dataset",
+            text="Face Dataset",
             font=("Segoe UI", 18, "bold")
         ).pack(pady=(25, 10))
 
         ctk.CTkButton(
             right,
-            text="📸 Re-enrol Face",
+            text="Re-enrol Face",
             width=180,
             command=self.re_enrol_face
         ).pack()
@@ -398,7 +400,7 @@ class EditVisitorApp(ctk.CTk):
 
         self.update_btn = ctk.CTkButton(
             button_frame,
-            text="💾 Update Visitor",
+            text="Update Visitor",
             width=190,
             height=48,
             font=("Segoe UI", 15, "bold"),
@@ -413,7 +415,7 @@ class EditVisitorApp(ctk.CTk):
 
         ctk.CTkButton(
             button_frame,
-            text="🔄 Reset",
+            text="Reset",
             width=190,
             height=48,
             font=("Segoe UI", 15, "bold"),
@@ -428,7 +430,7 @@ class EditVisitorApp(ctk.CTk):
 
         ctk.CTkButton(
             button_frame,
-            text="❌ Cancel",
+            text="Cancel",
             width=190,
             height=48,
             font=("Segoe UI", 15, "bold"),
@@ -854,7 +856,7 @@ class EditVisitorApp(ctk.CTk):
 
         self.preview.configure(
             image=None,
-            text="📷\nNo Photo"
+            text="\nNo Photo"
         )
 
         self.preview.image = None
