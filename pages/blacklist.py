@@ -92,7 +92,7 @@ class BlacklistPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             title_group,
-            text="⛔ Blacklist Management",
+            text="Blacklist Management",
             font=FONTS["page_title"],
             text_color=COLORS["text"],
         ).pack(anchor="w")
@@ -125,7 +125,7 @@ class BlacklistPage(ctk.CTkFrame):
             command=self.load_blacklist,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         ).pack(side="right", padx=8)
@@ -166,7 +166,7 @@ class BlacklistPage(ctk.CTkFrame):
             command=self.load_blacklist,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         ).pack(side="left", padx=3)
@@ -206,7 +206,7 @@ class BlacklistPage(ctk.CTkFrame):
                 command=lambda selected=value: self.set_filter(selected),
                 fg_color=COLORS["primary"],
                 hover_color=COLORS["primary_hover"],
-                text_color=COLORS["text"],
+                text_color="#FFFFFF",
                 font=FONTS["button"],
                 corner_radius=10,
             )
@@ -351,7 +351,7 @@ class BlacklistPage(ctk.CTkFrame):
         frame.pack(fill="both", expand=True, pady=65)
 
         ctk.CTkLabel(
-            frame, text="🛡️", font=("Segoe UI Emoji", 44), text_color=COLORS["text"]
+            frame, text="", font=("Segoe UI Emoji", 44), text_color=COLORS["text"]
         ).pack(pady=(0, 10))
 
         ctk.CTkLabel(
@@ -413,7 +413,7 @@ class BlacklistPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             title_row,
-            text=f"⛔ {name}  •  Visitor #{visitor_id}",
+            text=f"{name}  •  Visitor #{visitor_id}",
             font=FONTS["card_title"],
             anchor="w",
             text_color=COLORS["text"],
@@ -476,7 +476,7 @@ class BlacklistPage(ctk.CTkFrame):
             ),
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         ).pack(pady=4)
@@ -547,7 +547,7 @@ class BlacklistPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             image_frame,
-            text="⛔\nNo Photo",
+            text="\nNo Photo",
             font=FONTS["body_bold"],
             text_color=MUTED_TEXT,
         ).pack(expand=True)
@@ -566,7 +566,7 @@ class BlacklistPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             dialog,
-            text="⛔ Add Visitor to Blacklist",
+            text="Add Visitor to Blacklist",
             font=FONTS["section_title"],
             text_color=COLORS["text"],
         ).pack(pady=(20, 5))
@@ -715,7 +715,7 @@ class BlacklistPage(ctk.CTkFrame):
             command=load_visitors,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -803,7 +803,7 @@ class BlacklistPage(ctk.CTkFrame):
 
         ctk.CTkButton(
             footer,
-            text="⛔ Add to Blacklist",
+            text="Add to Blacklist",
             width=155,
             fg_color=RED,
             hover_color=RED_HOVER,
@@ -916,7 +916,7 @@ class BlacklistPage(ctk.CTkFrame):
             command=save_reason,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
