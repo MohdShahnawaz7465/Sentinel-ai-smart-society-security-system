@@ -308,7 +308,7 @@ class ResidentCommunications(ctk.CTkFrame):
             command=self.refresh_all,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -344,7 +344,7 @@ class ResidentCommunications(ctk.CTkFrame):
 
         ctk.CTkButton(
             controls,
-            text="✓ Mark All Read",
+            text="Mark All Read",
             width=145,
             fg_color=GREEN,
             hover_color=GREEN_HOVER,
@@ -565,7 +565,7 @@ class ResidentCommunications(ctk.CTkFrame):
         if not is_read:
             ctk.CTkButton(
                 card,
-                text="✓ Mark Read",
+                text="Mark Read",
                 width=110,
                 fg_color=GREEN,
                 hover_color=GREEN_HOVER,
@@ -805,7 +805,7 @@ class ResidentCommunications(ctk.CTkFrame):
         if status == "SCHEDULED":
             ctk.CTkButton(
                 actions,
-                text="✓ Accept",
+                text="Accept",
                 width=112,
                 fg_color=GREEN,
                 hover_color=GREEN_HOVER,
@@ -839,7 +839,7 @@ class ResidentCommunications(ctk.CTkFrame):
 
             ctk.CTkButton(
                 actions,
-                text="✕ Decline",
+                text="Decline",
                 width=112,
                 fg_color=RED,
                 hover_color=RED_HOVER,
