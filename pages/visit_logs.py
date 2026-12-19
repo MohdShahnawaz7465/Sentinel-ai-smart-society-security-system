@@ -22,12 +22,13 @@ from database.visitor_db import (
     get_visitor_by_id,
     allow_visitor_entry
 )
+from ui.theme import COLORS, FONTS, configure_treeview_style
 
 
 BASE_DIR = os.path.dirname(
     os.path.dirname(os.path.abspath(__file__))
 )
-ctk.set_appearance_mode("dark")
+ctk.set_appearance_mode("light")
 ctk.set_default_color_theme("blue")
 
 # ==========================================================
@@ -61,7 +62,7 @@ class ViewVisitLogs(ctk.CTk):
 
         ctk.CTkLabel(
             self,
-            text="🚪 Visitor Entry / Exit",
+            text="Visitor Entry / Exit",
             font=("Segoe UI", 28, "bold")
         ).pack(pady=15)
 
@@ -160,7 +161,7 @@ class ViewVisitLogs(ctk.CTk):
 
         ctk.CTkButton(
             filter_frame,
-            text="🔍 Search",
+            text="Search",
             width=120,
             height=40,
             command=self.search_logs
@@ -171,7 +172,7 @@ class ViewVisitLogs(ctk.CTk):
 
         ctk.CTkButton(
             filter_frame,
-            text="👥 Inside",
+            text="Inside",
             width=120,
             height=40,
             command=self.show_inside
@@ -182,7 +183,7 @@ class ViewVisitLogs(ctk.CTk):
 
         ctk.CTkButton(
             filter_frame,
-            text="📋 All Visits",
+            text="All Visits",
             width=120,
             height=40,
             command=self.load_data
@@ -211,7 +212,7 @@ class ViewVisitLogs(ctk.CTk):
 
         ctk.CTkButton(
             bottom,
-            text="🚪 Record Entry",
+            text="Record Entry",
             width=180,
             height=45,
             font=("Segoe UI", 14, "bold"),
@@ -223,7 +224,7 @@ class ViewVisitLogs(ctk.CTk):
 
         ctk.CTkButton(
             bottom,
-            text="🚶 Mark Exit",
+            text="Mark Exit",
             width=180,
             height=45,
             font=("Segoe UI", 14, "bold"),
@@ -237,7 +238,7 @@ class ViewVisitLogs(ctk.CTk):
 
         ctk.CTkButton(
             bottom,
-            text="🔄 Refresh",
+            text="Refresh",
             width=180,
             height=45,
             command=self.load_data
@@ -415,35 +416,7 @@ class ViewVisitLogs(ctk.CTk):
         # ==================================================
 
         style = ttk.Style()
-
-        style.theme_use("default")
-
-        style.configure(
-            "Treeview",
-            background="#1f1f1f",
-            foreground="white",
-            fieldbackground="#1f1f1f",
-            rowheight=35,
-            font=("Segoe UI", 11)
-        )
-
-        style.configure(
-            "Treeview.Heading",
-            background="#2563eb",
-            foreground="white",
-            font=("Segoe UI", 11, "bold"),
-            padding=8
-        )
-
-        style.map(
-            "Treeview",
-            background=[
-                ("selected", "#1d4ed8")
-            ],
-            foreground=[
-                ("selected", "white")
-            ]
-        )
+        configure_treeview_style(style)
 
         # ==================================================
         # STATUS ROW COLORS
@@ -726,7 +699,7 @@ class ViewVisitLogs(ctk.CTk):
 
         ctk.CTkLabel(
             popup,
-            text="👤 Visitor Details",
+            text="Visitor Details",
             font=("Segoe UI", 26, "bold")
         ).pack(pady=(25, 5))
 
@@ -753,7 +726,7 @@ class ViewVisitLogs(ctk.CTk):
 
         photo_preview = ctk.CTkLabel(
             photo_frame,
-            text="📷\nNo Photo",
+            text="\nNo Photo",
             width=160,
             height=160,
             font=("Segoe UI", 16)
@@ -805,7 +778,7 @@ class ViewVisitLogs(ctk.CTk):
 
                 photo_preview.configure(
                     image=None,
-                    text="📷\nUnable to load photo"
+                    text="\nUnable to load photo"
                 )
 
         # ==================================================
@@ -869,7 +842,7 @@ class ViewVisitLogs(ctk.CTk):
 
         ctk.CTkLabel(
             details,
-            text="👤 Visitor Information",
+            text="Visitor Information",
             font=("Segoe UI", 18, "bold")
         ).pack(
             anchor="w",
@@ -907,7 +880,7 @@ class ViewVisitLogs(ctk.CTk):
 
         ctk.CTkLabel(
             details,
-            text="🚪 Visit Information",
+            text="Visit Information",
             font=("Segoe UI", 18, "bold")
         ).pack(
             anchor="w",
@@ -960,7 +933,7 @@ class ViewVisitLogs(ctk.CTk):
 
         ctk.CTkLabel(
             details,
-            text="📋 Registration Information",
+            text="Registration Information",
             font=("Segoe UI", 18, "bold")
         ).pack(
             anchor="w",
@@ -993,7 +966,7 @@ class ViewVisitLogs(ctk.CTk):
 
         ctk.CTkButton(
             popup,
-            text="❌ Close",
+            text="Close",
             width=180,
             height=42,
             fg_color="#dc2626",
@@ -1052,7 +1025,7 @@ class ViewVisitLogs(ctk.CTk):
 
         ctk.CTkLabel(
             popup,
-            text="🚪 Record Visitor Entry",
+            text="Record Visitor Entry",
             font=("Segoe UI", 24, "bold")
         ).pack(pady=(25, 10))
 
@@ -1322,7 +1295,7 @@ class ViewVisitLogs(ctk.CTk):
 
         ctk.CTkButton(
             button_frame,
-            text="🚪 Record Entry",
+            text="Record Entry",
             width=170,
             height=45,
             font=("Segoe UI", 14, "bold"),
@@ -1334,7 +1307,7 @@ class ViewVisitLogs(ctk.CTk):
 
         ctk.CTkButton(
             button_frame,
-            text="❌ Cancel",
+            text="Cancel",
             width=150,
             height=45,
             fg_color="#dc2626",
