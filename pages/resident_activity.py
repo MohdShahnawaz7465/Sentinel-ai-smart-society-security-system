@@ -178,7 +178,7 @@ class ResidentActivityPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             title_area,
-            text="📜 My Activity",
+            text="My Activity",
             font=FONTS["page_title"],
             text_color=COLORS["text"],
         ).pack(anchor="w")
@@ -204,7 +204,7 @@ class ResidentActivityPage(ctk.CTkFrame):
             command=self.go_back,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         ).pack(
@@ -444,7 +444,7 @@ class ResidentActivityPage(ctk.CTkFrame):
             command=self.refresh_activity,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         ).pack(side="left", padx=4)
@@ -470,7 +470,7 @@ class ResidentActivityPage(ctk.CTkFrame):
             command=self.refresh_activity,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         ).pack(side="right")
@@ -630,7 +630,7 @@ class ResidentActivityPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             empty,
-            text="📜",
+            text="",
             font=("Segoe UI Emoji", 38),
             text_color=COLORS["text"],
         ).pack(pady=(0, 8))
