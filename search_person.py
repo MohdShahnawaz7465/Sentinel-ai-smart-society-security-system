@@ -3,7 +3,7 @@ from ui.theme import COLORS, FONTS, SIZES
 
 from database.create_database import get_connection
 
-ctk.set_appearance_mode("dark")
+ctk.set_appearance_mode("light")
 
 app = ctk.CTk(fg_color=COLORS["app_bg"])
 app.title("Search Person")
