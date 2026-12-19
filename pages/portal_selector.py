@@ -12,7 +12,7 @@ from datetime import datetime
 import customtkinter as ctk
 from tkinter import messagebox
 
-from ui.theme import COLORS, FONTS, SIZES
+from ui.theme import COLORS, FONTS, SIZES, get_brand_logo
 
 
 class PortalSelector(ctk.CTkFrame):
@@ -27,7 +27,7 @@ class PortalSelector(ctk.CTkFrame):
         exit_callback=None,
         manager_setup_required=False,
     ):
-        super().__init__(parent, fg_color=COLORS["surface"])
+        super().__init__(parent, fg_color=COLORS["app_bg"])
 
         self.parent_frame = parent
         self.manager_callback = manager_callback
@@ -66,7 +66,7 @@ class PortalSelector(ctk.CTkFrame):
 
         self.scroll = ctk.CTkScrollableFrame(
             self,
-            fg_color=COLORS["surface"],
+            fg_color=COLORS["app_bg"],
             corner_radius=0,
             scrollbar_button_color=COLORS["border"],
             scrollbar_button_hover_color=COLORS["card_hover"],
@@ -110,19 +110,21 @@ class PortalSelector(ctk.CTkFrame):
         )
         header.grid_columnconfigure(1, weight=1)
 
+        _portal_logo = get_brand_logo((46, 46))
         logo = ctk.CTkFrame(
             header,
             width=58,
             height=58,
-            corner_radius=18,
-            fg_color=COLORS["primary_hover"],
+            corner_radius=16,
+            fg_color=COLORS["surface"] if _portal_logo else COLORS["primary_hover"],
         )
         logo.grid(row=0, column=0, rowspan=2, padx=(0, 13))
         logo.grid_propagate(False)
 
         ctk.CTkLabel(
             logo,
-            text="🛡️",
+            text="" if _portal_logo else "",
+            image=_portal_logo,
             font=("Segoe UI Emoji", 28),
         ).place(relx=0.5, rely=0.5, anchor="center")
 
@@ -194,7 +196,7 @@ class PortalSelector(ctk.CTkFrame):
 
         ctk.CTkLabel(
             welcome,
-            text="🔒 Secure Access  •  👁 AI Monitoring  •  📋 Audited Actions",
+            text="Secure Access  •  👁 AI Monitoring  •  📋 Audited Actions",
             font=("Segoe UI", 12, "bold"),
             text_color=COLORS["info"],
         ).pack(pady=(0, 24))
@@ -360,7 +362,7 @@ class PortalSelector(ctk.CTkFrame):
 
         ctk.CTkLabel(
             card,
-            text=f"✓ {permission_text}",
+            text=f"{permission_text}",
             font=("Segoe UI", 11, "bold"),
             text_color=COLORS["success_soft"],
         ).grid(row=5, column=0, padx=18, pady=(0, 5))
@@ -380,6 +382,7 @@ class PortalSelector(ctk.CTkFrame):
             corner_radius=11,
             fg_color=accent,
             hover_color=hover,
+            text_color="#FFFFFF",
             font=FONTS["button"],
             command=command,
         ).grid(row=7, column=0, padx=20, pady=(0, 18))
@@ -401,7 +404,7 @@ class PortalSelector(ctk.CTkFrame):
 
         ctk.CTkLabel(
             notice,
-            text="🔐 Security Notice",
+            text="Security Notice",
             font=("Segoe UI", 13, "bold"),
             text_color=COLORS["primary_soft"],
         ).pack(side="left", padx=(16, 8), pady=12)
