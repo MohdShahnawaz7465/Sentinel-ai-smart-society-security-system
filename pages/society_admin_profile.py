@@ -62,7 +62,7 @@ class SocietyAdminProfilePage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             heading,
-            text="👤 Society Manager Profile",
+            text="Society Manager Profile",
             font=FONTS["page_title"],
             text_color=COLORS["text"],
         ).pack(anchor="w")
@@ -191,7 +191,7 @@ class SocietyAdminProfilePage(ctk.CTkFrame):
 
         self.save_profile_button = ctk.CTkButton(
             form,
-            text="💾 Save Profile Changes",
+            text="Save Profile Changes",
             width=220,
             height=41,
             font=("Segoe UI", 13, "bold"),
@@ -300,10 +300,11 @@ class SocietyAdminProfilePage(ctk.CTkFrame):
 
         self.change_password_button = ctk.CTkButton(
             form,
-            text="🔑 Change Password",
+            text="Change Password",
             width=210,
             height=41,
             fg_color=COLORS["manager"],
+            text_color="#FFFFFF",
             hover_color=COLORS["manager_hover"],
             command=self.change_password,
         )
@@ -436,7 +437,7 @@ class SocietyAdminProfilePage(ctk.CTkFrame):
             if self.winfo_exists():
                 self.save_profile_button.configure(
                     state="normal",
-                    text="💾 Save Profile Changes",
+                    text="Save Profile Changes",
                 )
 
     # =====================================================
@@ -468,7 +469,7 @@ class SocietyAdminProfilePage(ctk.CTkFrame):
 
         valid, message = validate_admin_password(password)
         self.password_help_label.configure(
-            text="✓ Strong password" if valid else message,
+            text="Strong password" if valid else message,
             text_color="#22C55E" if valid else "#F59E0B",
         )
 
@@ -547,7 +548,7 @@ class SocietyAdminProfilePage(ctk.CTkFrame):
             if self.winfo_exists():
                 self.change_password_button.configure(
                     state="normal",
-                    text="🔑 Change Password",
+                    text="Change Password",
                 )
 
 
