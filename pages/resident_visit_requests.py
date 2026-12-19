@@ -176,7 +176,7 @@ def show_resident_visit_requests(
 
     title = ctk.CTkLabel(
         main_frame,
-        text="🚪 Visitor Approval Requests",
+        text="Visitor Approval Requests",
         font=FONTS["page_title"],
         text_color=COLORS["text"],
     )
@@ -203,7 +203,7 @@ def show_resident_visit_requests(
         ),
         fg_color=COLORS["primary"],
         hover_color=COLORS["primary_hover"],
-        text_color=COLORS["text"],
+        text_color="#FFFFFF",
         font=FONTS["button"],
         corner_radius=10,
     )
@@ -610,7 +610,7 @@ def show_resident_visit_requests(
 
             photo_label = ctk.CTkLabel(
                 card,
-                text="📷\nNo Photo",
+                text="\nNo Photo",
                 width=90,
                 height=90,
                 font=FONTS["body"],
@@ -695,6 +695,7 @@ def show_resident_visit_requests(
                 text="Reject",
                 width=100,
                 fg_color=COLORS["danger"],
+                text_color="#FFFFFF",
                 hover_color=COLORS["danger_hover"],
                 command=(
                     lambda rid=request_id,
@@ -706,7 +707,6 @@ def show_resident_visit_requests(
                         vname
                     )
                 ),
-                text_color=COLORS["text"],
                 font=FONTS["button"],
                 corner_radius=10,
                 height=SIZES["button_height"],
@@ -736,7 +736,7 @@ def show_resident_visit_requests(
                 ),
                 fg_color=COLORS["primary"],
                 hover_color=COLORS["primary_hover"],
-                text_color=COLORS["text"],
+                text_color="#FFFFFF",
                 font=FONTS["button"],
                 corner_radius=10,
                 height=SIZES["button_height"],
