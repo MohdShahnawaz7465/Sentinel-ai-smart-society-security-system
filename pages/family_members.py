@@ -1,5 +1,5 @@
 import customtkinter as ctk
-from ui.theme import COLORS, FONTS, SIZES, initialize_theme, configure_root, page_header
+from ui.theme import COLORS, FONTS, SIZES, initialize_theme, configure_root, page_header, configure_treeview_style
 from tkinter import ttk, messagebox
 
 from database.family_member_db import (
@@ -36,7 +36,7 @@ class FamilyMembers(ctk.CTk):
 
         ctk.CTkLabel(
             self,
-            text="👨‍👩‍👧‍👦 Family Members",
+            text="Family Members",
             font=FONTS["page_title"],
             text_color=COLORS["text"],
         ).pack(pady=(20, 5))
@@ -85,12 +85,12 @@ class FamilyMembers(ctk.CTk):
 
         ctk.CTkButton(
             top,
-            text="🔍 Search",
+            text="Search",
             width=120,
             command=self.search_data,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -101,12 +101,12 @@ class FamilyMembers(ctk.CTk):
 
         ctk.CTkButton(
             top,
-            text="🔄 Refresh",
+            text="Refresh",
             width=120,
             command=self.load_data,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -149,28 +149,7 @@ class FamilyMembers(ctk.CTk):
         table_frame.grid_rowconfigure(0, weight=1)
         table_frame.grid_columnconfigure(0, weight=1)
 
-        style = ttk.Style(self)
-        style.theme_use("default")
-        style.configure(
-            "Sentinel.Family.Treeview",
-            background=COLORS["surface"],
-            fieldbackground=COLORS["surface"],
-            foreground=COLORS["text"],
-            font=FONTS["body"],
-            rowheight=36
-        )
-        style.configure(
-            "Sentinel.Family.Treeview.Heading",
-            background=COLORS["primary"],
-            foreground=COLORS["text"],
-            font=FONTS["body_bold"],
-            padding=8
-        )
-        style.map(
-            "Sentinel.Family.Treeview",
-            background=[("selected", COLORS["primary_hover"])],
-            foreground=[("selected", COLORS["text"])]
-        )
+        configure_treeview_style(ttk.Style(self))
 
         self.tree = ttk.Treeview(
             table_frame,
@@ -267,14 +246,14 @@ class FamilyMembers(ctk.CTk):
 
         ctk.CTkButton(
             bottom,
-            text="➕ Add Member",
+            text="Add Member",
             width=170,
             height=SIZES["button_height"],
             font=FONTS["button"],
             command=self.add_member,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             corner_radius=10,
         ).pack(
             side="left",
@@ -284,12 +263,12 @@ class FamilyMembers(ctk.CTk):
 
         ctk.CTkButton(
             bottom,
-            text="✏ Edit Member",
+            text="Edit Member",
             width=170,
             command=self.edit_selected,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -301,12 +280,12 @@ class FamilyMembers(ctk.CTk):
 
         ctk.CTkButton(
             bottom,
-            text="🗑 Delete Member",
+            text="Delete Member",
             width=160,
             fg_color=COLORS["danger"],
             hover_color=COLORS["danger_hover"],
             command=self.delete_member,
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -317,12 +296,12 @@ class FamilyMembers(ctk.CTk):
 
         ctk.CTkButton(
             bottom,
-            text="📷 Register Face",
+            text="Register Face",
             width=160,
             command=self.register_face,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
