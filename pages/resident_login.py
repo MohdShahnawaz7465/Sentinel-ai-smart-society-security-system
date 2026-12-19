@@ -77,7 +77,7 @@ def show_resident_login(
 
     ctk.CTkLabel(
         page_header,
-        text="🛡️ Sentinel AI",
+        text="Sentinel AI",
         font=FONTS["card_title"],
         text_color=COLORS["primary"]
     ).pack(side="right")
@@ -103,7 +103,7 @@ def show_resident_login(
 
     title = ctk.CTkLabel(
         login_card,
-        text="🏠 Resident Login",
+        text="Resident Login",
         font=FONTS["page_title"],
         text_color=COLORS["text"],
     )
@@ -342,7 +342,7 @@ def show_resident_login(
         command=login,
         fg_color=COLORS["primary"],
         hover_color=COLORS["primary_hover"],
-        text_color=COLORS["text"],
+        text_color="#FFFFFF",
         font=FONTS["button"],
         corner_radius=10,
     )
@@ -410,13 +410,13 @@ def show_resident_login(
 
     register_btn = ctk.CTkButton(
         login_card,
-        text="📝 Register Resident",
+        text="Register Resident",
         width=340,
         height=45,
         command=open_registration,
         fg_color=COLORS["primary"],
         hover_color=COLORS["primary_hover"],
-        text_color=COLORS["text"],
+        text_color="#FFFFFF",
         font=FONTS["button"],
         corner_radius=10,
     )
