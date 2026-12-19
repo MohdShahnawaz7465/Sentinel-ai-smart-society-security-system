@@ -24,12 +24,13 @@ from database.maintenance_db import (
     review_maintenance_payment,
 )
 from database.society_admin_account_db import log_admin_activity
+from pages.helpers.attachment_ui import attachment_available, open_attachment
 
 
 STATUS_COLORS = {
     "DRAFT": "#64748B",
-    "ISSUED": "#3B82F6",
-    "PARTIALLY_PAID": "#8B5CF6",
+    "ISSUED": "#4F46E5",
+    "PARTIALLY_PAID": "#4F46E5",
     "PAID": "#22C55E",
     "OVERDUE": "#EF4444",
     "CANCELLED": "#6B7280",
@@ -106,7 +107,7 @@ class MaintenanceManagementPage(ctk.CTkFrame):
         title_box.pack(side="left", fill="x", expand=True)
         ctk.CTkLabel(
             title_box,
-            text="💳 Maintenance Bills & Payments",
+            text="Maintenance Bills & Payments",
             font=("Segoe UI", 27, "bold"),
         ).pack(anchor="w")
         ctk.CTkLabel(
@@ -124,7 +125,7 @@ class MaintenanceManagementPage(ctk.CTkFrame):
     def _build_statistics(self):
         frame = ctk.CTkFrame(self, fg_color="transparent")
         frame.pack(fill="x", padx=20, pady=5)
-        self.total_label = self._stat_card(frame, "Total Bills", "0", "#3B82F6")
+        self.total_label = self._stat_card(frame, "Total Bills", "0", "#4F46E5")
         self.pending_label = self._stat_card(frame, "Payment Reviews", "0", "#F59E0B")
         self.overdue_label = self._stat_card(frame, "Overdue", "0", "#EF4444")
         self.paid_label = self._stat_card(frame, "Paid", "0", "#22C55E")
@@ -152,10 +153,10 @@ class MaintenanceManagementPage(ctk.CTkFrame):
         ).pack(side="left", padx=(0, 7))
         ctk.CTkButton(
             frame,
-            text="🏢 Generate Monthly Bills",
+            text="Generate Monthly Bills",
             width=200,
-            fg_color="#7C3AED",
-            hover_color="#6D28D9",
+            fg_color="#0F172A",
+            hover_color="#1E293B",
             command=self.open_bulk_bills,
         ).pack(side="left", padx=7)
         ctk.CTkButton(
@@ -244,7 +245,7 @@ class MaintenanceManagementPage(ctk.CTkFrame):
         if not bills:
             ctk.CTkLabel(
                 self.list_frame,
-                text="💳\n\nNo maintenance bills match the current filters.",
+                text="\n\nNo maintenance bills match the current filters.",
                 font=("Segoe UI", 16),
             ).pack(pady=70)
             return
@@ -293,7 +294,7 @@ class MaintenanceManagementPage(ctk.CTkFrame):
         if pending:
             ctk.CTkLabel(
                 body,
-                text=f"⚡ {pending} payment(s) waiting for Manager verification",
+                text=f"{pending} payment(s) waiting for Manager verification",
                 text_color="#F59E0B",
                 font=("Segoe UI", 12, "bold"),
             ).pack(anchor="w", pady=(6, 0))
@@ -302,7 +303,7 @@ class MaintenanceManagementPage(ctk.CTkFrame):
             text="Review Payment" if pending else "Manage Bill",
             width=145,
             height=36,
-            fg_color="#D97706" if pending else "#2563EB",
+            fg_color="#D97706" if pending else "#0F172A",
             command=lambda bill_id=bill["id"]: self.open_bill_details(bill_id),
         ).pack(side="right", padx=15, pady=15)
 
@@ -468,7 +469,7 @@ class MaintenanceManagementPage(ctk.CTkFrame):
         scroll.pack(fill="both", expand=True, padx=15, pady=15)
         ctk.CTkLabel(
             scroll,
-            text=f"💳 {bill['bill_number']}",
+            text=f"{bill['bill_number']}",
             font=("Segoe UI", 24, "bold"),
         ).pack(pady=(8, 3))
         ctk.CTkLabel(
@@ -536,13 +537,17 @@ class MaintenanceManagementPage(ctk.CTkFrame):
         ).pack(side="left", fill="x", expand=True, padx=12, pady=10)
         buttons = ctk.CTkFrame(frame, fg_color="transparent")
         buttons.pack(side="right", padx=8, pady=8)
-        if payment["proof_path"] and os.path.exists(payment["proof_path"]):
+        if payment["proof_path"] and attachment_available(
+            payment["proof_path"], "maintenance_payment_proof"
+        ):
             ctk.CTkButton(
                 buttons,
                 text="Open Proof",
                 width=105,
                 fg_color="#4B5563",
-                command=lambda path=payment["proof_path"]: os.startfile(path),
+                command=lambda path=payment["proof_path"]: open_attachment(
+                    path, "maintenance_payment_proof", parent=window, title="Payment Proof"
+                ),
             ).pack(pady=3)
         if payment["payment_status"] == "SUBMITTED":
             ctk.CTkButton(
@@ -605,11 +610,11 @@ class MaintenanceManagementPage(ctk.CTkFrame):
         row = ctk.CTkFrame(window, fg_color="transparent")
         row.pack(pady=12)
         ctk.CTkButton(
-            row, text="✓ Verify", width=140, fg_color="#16A34A",
+            row, text="Verify", width=140, fg_color="#16A34A",
             command=lambda: decide(True),
         ).pack(side="left", padx=6)
         ctk.CTkButton(
-            row, text="✕ Reject", width=140, fg_color="#DC2626",
+            row, text="Reject", width=140, fg_color="#DC2626",
             command=lambda: decide(False),
         ).pack(side="left", padx=6)
 
