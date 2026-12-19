@@ -16,6 +16,8 @@ from database.emergency_sos_db import (
     update_staff_sos_status,
 )
 
+from database.attachment_scope import remove_society_attachment, store_society_attachment
+
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SOS_RESPONSE_DIR = PROJECT_ROOT / "emergency_sos" / "staff_responses"
@@ -105,7 +107,7 @@ class SocietyStaffEmergencySOSPage(ctk.CTkFrame):
         left.pack(side="left", fill="x", expand=True, padx=18, pady=14)
         ctk.CTkLabel(
             left,
-            text="🚨 Assigned Emergency Responses",
+            text="Assigned Emergency Responses",
             font=FONTS["page_title"],
             text_color=COLORS["danger"],
         ).pack(anchor="w")
@@ -127,7 +129,7 @@ class SocietyStaffEmergencySOSPage(ctk.CTkFrame):
             command=self.go_back,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -188,7 +190,7 @@ class SocietyStaffEmergencySOSPage(ctk.CTkFrame):
             bar, text="↻ Refresh", width=100, command=self.refresh,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -464,7 +466,7 @@ class SocietyStaffEmergencySOSPage(ctk.CTkFrame):
             attachment_row, text="Browse", width=90, command=browse,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -477,7 +479,7 @@ class SocietyStaffEmergencySOSPage(ctk.CTkFrame):
             height=SIZES["button_height"],
             fg_color=COLORS["success"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         )
@@ -516,10 +518,10 @@ class SocietyStaffEmergencySOSPage(ctk.CTkFrame):
                 window.destroy()
                 self.refresh()
             except Exception as error:
-                if copied and os.path.exists(copied):
+                if copied:
                     try:
-                        os.remove(copied)
-                    except OSError:
+                        remove_society_attachment(copied, "staff_sos_response")
+                    except Exception:
                         pass
                 messagebox.showerror("Submission Failed", str(error), parent=window)
                 submit_button.configure(
@@ -529,18 +531,13 @@ class SocietyStaffEmergencySOSPage(ctk.CTkFrame):
         submit_button.configure(command=submit)
 
     def _copy_attachment(self, source, sos_id):
-        path = Path(source)
-        if not path.is_file():
-            raise ValueError("Selected resolution photo was not found.")
-        if path.suffix.lower() not in (".jpg", ".jpeg", ".png"):
-            raise ValueError("Resolution attachment must be a JPG or PNG image.")
-        SOS_RESPONSE_DIR.mkdir(parents=True, exist_ok=True)
-        destination = SOS_RESPONSE_DIR / (
-            f"sos_{int(sos_id)}_{self.staff_group.lower()}_{self.staff_id}_"
-            f"{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}{path.suffix.lower()}"
+        return store_society_attachment(
+            source,
+            "staff_sos_response",
+            prefix=f"sos_{int(sos_id)}_{self.staff_group.lower()}_{self.staff_id}",
+            allowed_extensions=(".jpg", ".jpeg", ".png"),
+            max_bytes=10 * 1024 * 1024,
         )
-        shutil.copy2(path, destination)
-        return os.path.relpath(destination, PROJECT_ROOT)
 
     def show_timeline(self, request):
         window = ctk.CTkToplevel(self,
@@ -560,7 +557,7 @@ class SocietyStaffEmergencySOSPage(ctk.CTkFrame):
         body.pack(fill="both", expand=True, padx=18, pady=18)
         ctk.CTkLabel(
             body,
-            text=f"🚨 {request['request_number']}",
+            text=f"{request['request_number']}",
             font=FONTS["page_title"],
             text_color=STATUS_COLORS.get(request["status"]),
         ).pack(pady=(5, 3))
@@ -594,7 +591,7 @@ class SocietyStaffEmergencySOSPage(ctk.CTkFrame):
         ctk.CTkButton(body, text="Close", command=window.destroy,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
