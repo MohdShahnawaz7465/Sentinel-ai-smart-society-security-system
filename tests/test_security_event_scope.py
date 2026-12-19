@@ -82,6 +82,26 @@ class SecurityEventScopeTests(unittest.TestCase):
         self.assertEqual([row[0] for row in events.get_security_events_detailed()], [self.own])
         self.assertEqual([row[0] for row in events.get_recent_security_alerts_detailed()], [self.own])
 
+    def test_snapshot_open_is_denied_when_path_is_shared_across_societies(self):
+        self.assertFalse(
+            events.security_event_snapshot_is_scoped(self.own, 'capture.jpg')
+        )
+        self.assertFalse(
+            events.security_event_snapshot_is_scoped(self.foreign, 'capture.jpg')
+        )
+
+    def test_snapshot_open_requires_current_owned_event_and_unique_path(self):
+        own_unique = events.add_security_event(
+            'Private marker', 'Unknown', 50.0, 'Detected', 'private-a.jpg',
+            notify_resident=False,
+        )
+        self.assertTrue(
+            events.security_event_snapshot_is_scoped(own_unique, 'private-a.jpg')
+        )
+        self.assertFalse(
+            events.security_event_snapshot_is_scoped(self.foreign, 'private-a.jpg')
+        )
+
     def test_foreign_reads_and_mutations_denied(self):
         self.assertIsNone(events.get_security_event_by_id(self.foreign))
         self.assertFalse(events.update_alert_status(self.foreign, 'RESOLVED'))
