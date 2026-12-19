@@ -83,7 +83,7 @@ class SocietyAdminLoginPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             card,
-            text="🛡️",
+            text="",
             font=("Segoe UI Emoji", 48),
             text_color=COLORS["text"],
         ).pack(pady=(30, 4))
@@ -182,13 +182,13 @@ class SocietyAdminLoginPage(ctk.CTkFrame):
 
         self.login_button = ctk.CTkButton(
             form,
-            text="🔐 Login as Society Manager",
+            text="Login as Society Manager",
             height=45,
             font=FONTS["button"],
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
             command=self.login,
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             corner_radius=10,
         )
         self.login_button.pack(fill="x", pady=(2, 12))
@@ -359,14 +359,14 @@ class SocietyAdminLoginPage(ctk.CTkFrame):
             if self.winfo_exists() and self.login_button.cget("state") != "disabled":
                 self.login_button.configure(
                     state="normal",
-                    text="🔐 Login as Society Manager",
+                    text="Login as Society Manager",
                 )
             elif self.winfo_exists() and self.login_button.cget("text") == "Verifying...":
                 admin = get_society_admin()
                 if admin and str(admin[6]).upper() == "ACTIVE":
                     self.login_button.configure(
                         state="normal",
-                        text="🔐 Login as Society Manager",
+                        text="Login as Society Manager",
                     )
 
 
