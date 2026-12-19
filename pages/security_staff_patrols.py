@@ -23,6 +23,7 @@ from database.incident_patrol_db import (
     start_patrol,
 )
 from database.security_staff_activity_db import log_security_staff_activity
+from database.attachment_scope import remove_society_attachment, store_society_attachment
 
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -94,7 +95,7 @@ class SecurityStaffPatrolsPage(ctk.CTkFrame):
         heading.pack(side="left", fill="x", expand=True, padx=18, pady=13)
         ctk.CTkLabel(
             heading,
-            text="🚶 My Patrols",
+            text="My Patrols",
             font=FONTS["page_title"],
             text_color=COLORS["text"],
         ).pack(anchor="w")
@@ -111,7 +112,7 @@ class SecurityStaffPatrolsPage(ctk.CTkFrame):
             header, text="↻ Refresh", width=100, command=self.load_patrols,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -224,7 +225,7 @@ class SecurityStaffPatrolsPage(ctk.CTkFrame):
         header.pack(fill="x", padx=16, pady=(13, 4))
         ctk.CTkLabel(
             header,
-            text=f"🗺 {route_name}",
+            text=f"{route_name}",
             font=FONTS["section_title"],
             text_color=COLORS["text"],
         ).pack(side="left")
@@ -280,7 +281,7 @@ class SecurityStaffPatrolsPage(ctk.CTkFrame):
                 fg_color=COLORS["success"],
                 command=lambda aid=assignment_id: self.begin_patrol(aid),
                 hover_color=COLORS["primary_hover"],
-                text_color=COLORS["text"],
+                text_color="#FFFFFF",
                 font=FONTS["button"],
                 corner_radius=10,
                 height=SIZES["button_height"],
@@ -288,12 +289,12 @@ class SecurityStaffPatrolsPage(ctk.CTkFrame):
         elif status == "IN_PROGRESS":
             ctk.CTkButton(
                 actions,
-                text="✓ Complete Patrol",
+                text="Complete Patrol",
                 width=140,
                 fg_color=COLORS["success"],
                 command=lambda aid=assignment_id: self.finish_patrol(aid),
                 hover_color=COLORS["primary_hover"],
-                text_color=COLORS["text"],
+                text_color="#FFFFFF",
                 font=FONTS["button"],
                 corner_radius=10,
                 height=SIZES["button_height"],
@@ -305,7 +306,7 @@ class SecurityStaffPatrolsPage(ctk.CTkFrame):
             command=lambda selected=patrol: self.show_patrol_log(selected),
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -370,7 +371,7 @@ class SecurityStaffPatrolsPage(ctk.CTkFrame):
                         self.open_checkpoint_report(assignment, cp),
                     fg_color=COLORS["primary"],
                     hover_color=COLORS["primary_hover"],
-                    text_color=COLORS["text"],
+                    text_color="#FFFFFF",
                     font=FONTS["button"],
                     corner_radius=10,
                     height=SIZES["button_height"],
@@ -497,7 +498,7 @@ class SecurityStaffPatrolsPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             window,
-            text=f"📍 {checkpoint[2]}",
+            text=f"{checkpoint[2]}",
             font=FONTS["section_title"],
             text_color=COLORS["text"],
         ).pack(pady=(20, 4))
@@ -570,7 +571,7 @@ class SecurityStaffPatrolsPage(ctk.CTkFrame):
         ctk.CTkButton(form, text="Choose Evidence Image", command=choose_evidence,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -609,10 +610,8 @@ class SecurityStaffPatrolsPage(ctk.CTkFrame):
                 messagebox.showinfo("Checkpoint Saved", f"Checkpoint log #{log_id} saved.")
             except Exception as error:
                 if copied_path:
-                    full_path = os.path.join(PROJECT_ROOT, copied_path)
                     try:
-                        if os.path.isfile(full_path):
-                            os.remove(full_path)
+                        remove_society_attachment(copied_path, "security_patrol_evidence")
                     except Exception:
                         pass
                 messagebox.showerror("Checkpoint Failed", str(error))
@@ -620,22 +619,20 @@ class SecurityStaffPatrolsPage(ctk.CTkFrame):
         ctk.CTkButton(
             form, text="Save Checkpoint", height=SIZES["button_height"], fg_color=COLORS["success"], command=submit,
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         ).pack(pady=15)
 
     @staticmethod
     def _copy_checkpoint_evidence(source, assignment_id, checkpoint_id):
-        os.makedirs(PATROL_EVIDENCE_DIRECTORY, exist_ok=True)
-        extension = os.path.splitext(source)[1].lower() or ".jpg"
-        filename = (
-            f"patrol_{assignment_id}_checkpoint_{checkpoint_id}_"
-            f"{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}{extension}"
+        return store_society_attachment(
+            source,
+            "security_patrol_evidence",
+            prefix=f"patrol_{int(assignment_id)}_checkpoint_{int(checkpoint_id)}",
+            allowed_extensions=(".jpg", ".jpeg", ".png", ".webp", ".bmp"),
+            max_bytes=15 * 1024 * 1024,
         )
-        destination = os.path.join(PATROL_EVIDENCE_DIRECTORY, filename)
-        shutil.copy2(source, destination)
-        return os.path.relpath(destination, PROJECT_ROOT)
 
     def show_patrol_log(self, patrol):
         logs = get_patrol_checkpoint_logs(patrol[0])
@@ -646,7 +643,7 @@ class SecurityStaffPatrolsPage(ctk.CTkFrame):
         window.geometry("700x600")
         window.grab_set()
         ctk.CTkLabel(
-            window, text=f"📋 {patrol[2]} Patrol Log", font=FONTS["section_title"],
+            window, text=f"{patrol[2]} Patrol Log", font=FONTS["section_title"],
             text_color=COLORS["text"],
         ).pack(pady=(18, 8))
         container = ctk.CTkScrollableFrame(window,
