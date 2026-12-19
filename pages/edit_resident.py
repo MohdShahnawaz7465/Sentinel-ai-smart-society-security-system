@@ -65,7 +65,7 @@ class EditResidentApp(ctk.CTk):
 
             self,
 
-            text="✏ Edit Resident",
+            text="Edit Resident",
 
             font=FONTS["page_title"],
             text_color=COLORS["text"],
@@ -177,7 +177,7 @@ class EditResidentApp(ctk.CTk):
 
         block_label = ctk.CTkLabel(
             left,
-            text="🏢 Block",
+            text="Block",
             font=FONTS["body"],
             text_color=COLORS["text"],
         )
@@ -288,7 +288,7 @@ class EditResidentApp(ctk.CTk):
 
         self.preview = ctk.CTkLabel(
             right,
-            text="📷\nNo Photo",
+            text="\nNo Photo",
             width=220,
             height=220,
             font=FONTS["section_title"],
@@ -306,7 +306,7 @@ class EditResidentApp(ctk.CTk):
             command=self.select_photo,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         ).pack(pady=10)
@@ -339,7 +339,7 @@ class EditResidentApp(ctk.CTk):
             state="disabled",
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -381,20 +381,20 @@ class EditResidentApp(ctk.CTk):
 
         ctk.CTkButton(
             button_frame,
-            text="💾 Update Resident",
+            text="Update Resident",
             width=190,
             height=48,
             font=FONTS["button"],
             command=self.update_resident_data,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             corner_radius=10,
         ).grid(row=0, column=0, padx=10)
 
         ctk.CTkButton(
             button_frame,
-            text="🧹 Reset",
+            text="Reset",
             width=190,
             height=48,
             font=FONTS["button"],
@@ -407,14 +407,14 @@ class EditResidentApp(ctk.CTk):
 
         ctk.CTkButton(
             button_frame,
-            text="❌ Cancel",
+            text="Cancel",
             width=190,
             height=48,
             font=FONTS["button"],
             fg_color=COLORS["danger"],
             hover_color=COLORS["danger_hover"],
             command=self.destroy,
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             corner_radius=10,
         ).grid(row=0, column=2, padx=10)
 
@@ -680,7 +680,7 @@ class EditResidentApp(ctk.CTk):
 
             self.preview.configure(
                 image=None,
-                text="📷\nNo Photo"
+                text="\nNo Photo"
             )
 
             self.photo_label.configure(
