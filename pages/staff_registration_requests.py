@@ -15,6 +15,7 @@ from tkinter import messagebox, simpledialog
 import customtkinter as ctk
 from PIL import Image
 
+from database.attachment_scope import resolve_society_attachment
 from database.staff_registration_request_db import (
     approve_staff_registration_request,
     complete_staff_face_enrollment,
@@ -126,7 +127,7 @@ class StaffRegistrationRequestsPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             title_area,
-            text="📝 Society Staff Registration Requests",
+            text="Society Staff Registration Requests",
             font=FONTS["page_title"],
             text_color=COLORS["text"],
         ).pack(anchor="w")
@@ -181,7 +182,7 @@ class StaffRegistrationRequestsPage(ctk.CTkFrame):
         self.summary_labels = {}
         cards = (
             ("PENDING", "Pending", "#F59E0B"),
-            ("APPROVED", "Approved", "#3B82F6"),
+            ("APPROVED", "Approved", "#4F46E5"),
             ("AWAITING_FACE", "Awaiting Face", "#A855F7"),
             ("FACE_COMPLETED", "Face Completed", "#22C55E"),
             ("REJECTED", "Rejected", "#EF4444"),
@@ -344,7 +345,7 @@ class StaffRegistrationRequestsPage(ctk.CTkFrame):
     def _status_color(status):
         return {
             "PENDING": "#F59E0B",
-            "APPROVED": "#3B82F6",
+            "APPROVED": "#4F46E5",
             "REJECTED": "#EF4444",
             "CANCELLED": "#6B7280",
             "COMPLETED": "#22C55E",
@@ -356,9 +357,10 @@ class StaffRegistrationRequestsPage(ctk.CTkFrame):
     def _resolve_project_path(path):
         if not path:
             return ""
-        if os.path.isabs(path):
-            return path
-        return os.path.join(PROJECT_ROOT, path)
+        try:
+            return str(resolve_society_attachment(path, "staff_registration_upload"))
+        except (PermissionError, FileNotFoundError, ValueError, OSError):
+            return ""
 
     def _load_photo(self, path):
         resolved = self._resolve_project_path(path)
@@ -395,7 +397,7 @@ class StaffRegistrationRequestsPage(ctk.CTkFrame):
         else:
             ctk.CTkLabel(
                 card,
-                text="👤",
+                text="",
                 width=95,
                 height=95,
                 font=("Segoe UI Emoji", 42),
@@ -506,15 +508,15 @@ class StaffRegistrationRequestsPage(ctk.CTkFrame):
                 text=button_text,
                 width=150,
                 height=36,
-                fg_color="#7C3AED",
-                hover_color="#6D28D9",
+                fg_color="#0F172A",
+                hover_color="#1E293B",
                 command=lambda item=request: self.start_face_capture(item),
             ).pack(pady=3)
 
         elif face_status == "COMPLETED":
             ctk.CTkLabel(
                 actions,
-                text="✅ Face Registered",
+                text="Face Registered",
                 font=("Segoe UI", 12, "bold"),
                 text_color="#22C55E",
             ).pack(pady=8)
