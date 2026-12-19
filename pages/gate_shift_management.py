@@ -84,7 +84,7 @@ class GateShiftManagement(ctk.CTkFrame):
         text.pack(side="left", fill="x", expand=True, padx=20, pady=15)
         ctk.CTkLabel(
             text,
-            text="🛡 Gate & Guard Shift Management",
+            text="Gate & Guard Shift Management",
             font=FONTS["page_title"],
             text_color=COLORS["text"],
         ).pack(anchor="w")
@@ -462,7 +462,7 @@ class GateShiftManagement(ctk.CTkFrame):
         top.pack(fill="x", padx=14, pady=(12, 3))
         ctk.CTkLabel(
             top,
-            text=f"🛡 {staff_name}   •   {gate_name}",
+            text=f"{staff_name}   •   {gate_name}",
             font=("Segoe UI", 16, "bold"),
         ).pack(side="left")
         ctk.CTkLabel(
@@ -724,7 +724,7 @@ class GateShiftManagement(ctk.CTkFrame):
             info = ctk.CTkFrame(card, fg_color="transparent")
             info.pack(side="left", fill="x", expand=True, padx=14, pady=12)
             ctk.CTkLabel(
-                info, text=f"🚪 {row[1]}", font=("Segoe UI", 16, "bold")
+                info, text=f"{row[1]}", font=("Segoe UI", 16, "bold")
             ).pack(anchor="w")
             ctk.CTkLabel(
                 info,
