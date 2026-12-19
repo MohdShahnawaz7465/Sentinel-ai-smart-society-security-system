@@ -167,7 +167,7 @@ class MyStaffAttendancePage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             heading,
-            text="🕒 My Attendance",
+            text="My Attendance",
             font=FONTS["page_title"],
             text_color=TEXT,
         ).pack(anchor="w")
@@ -204,7 +204,7 @@ class MyStaffAttendancePage(ctk.CTkFrame):
             command=self.load_attendance,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         ).pack(side="right")
@@ -370,7 +370,7 @@ class MyStaffAttendancePage(ctk.CTkFrame):
             command=self.load_attendance,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         ).grid(row=0, column=2, padx=6, pady=12)
