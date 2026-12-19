@@ -377,7 +377,7 @@ def register_unknown_popup(
 
     ctk.CTkLabel(
         win,
-        text="👤 Register Unknown Visitor",
+        text="Register Unknown Visitor",
         font=FONTS["page_title"],
         text_color=COLORS["text"],
     ).pack(pady=(18, 4))
@@ -438,7 +438,7 @@ def register_unknown_popup(
 
         ctk.CTkLabel(
             preview_frame,
-            text="👤\nPreview unavailable",
+            text="\nPreview unavailable",
             font=FONTS["body"],
             text_color=MUTED_TEXT
         ).pack(pady=65)
@@ -550,12 +550,12 @@ def register_unknown_popup(
 
     save_button = ctk.CTkButton(
         button_frame,
-        text="💾 Register Visitor",
+        text="Register Visitor",
         width=180,
         height=SIZES["button_height"],
         fg_color=COLORS["primary"],
         hover_color=COLORS["primary_hover"],
-        text_color=COLORS["text"],
+        text_color="#FFFFFF",
         font=FONTS["button"],
         corner_radius=10,
     )
@@ -737,7 +737,7 @@ def register_unknown_popup(
                     )
                     save_button.configure(
                         state="normal",
-                        text="💾 Register Visitor"
+                        text="Register Visitor"
                     )
                     cancel_button.configure(state="normal")
 
