@@ -27,7 +27,7 @@ class AddFamilyMember(ctk.CTkToplevel):
 
         ctk.CTkLabel(
             self,
-            text="➕ Add Family Member",
+            text="Add Family Member",
             font=FONTS["page_title"],
             text_color=COLORS["text"],
         ).pack(pady=(25, 5))
@@ -219,14 +219,14 @@ class AddFamilyMember(ctk.CTkToplevel):
 
         ctk.CTkButton(
             button_frame,
-            text="💾 Add Member",
+            text="Add Member",
             width=220,
             height=45,
             font=FONTS["button"],
             command=self.save_member,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             corner_radius=10,
         ).pack(
             side="left",
