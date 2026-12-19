@@ -278,7 +278,7 @@ def create_society_admin(
     email="",
     phone="",
 ):
-    """Create the one primary manager and return ``(status, value)``."""
+    """Create one Society Manager linked to the currently selected society ``(status, value)``."""
     full_name = _clean(full_name)
     username = _clean(username)
     email = _clean(email)
@@ -299,6 +299,8 @@ def create_society_admin(
     bootstrap_context = False
     try:
         conn.execute('BEGIN IMMEDIATE')
+        if len(conn.execute('SELECT 1 FROM sentinel_societies').fetchall()) > 1:
+            return "INVALID", "Select and unlock an active society before Manager setup."
         sid = get_current_society()
         if sid is None:
             # Initial installation has no Manager and no configured Society PIN.
@@ -312,13 +314,10 @@ def create_society_admin(
             bootstrap_context = True
         if not conn.execute("SELECT 1 FROM sentinel_societies WHERE id=? AND status='ACTIVE'",(sid,)).fetchone():
             return "INVALID", "Select and unlock an active society before Manager setup."
-        societies = conn.execute("SELECT id,is_legacy FROM sentinel_societies").fetchall()
-        if len(societies) != 1 or tuple(societies[0]) != (sid, 1):
-            return "INVALID", "New society Manager registration requires the society registration workflow."
         if cursor.execute(
-            "SELECT id FROM society_admins LIMIT 1"
+            f"SELECT id FROM society_admins WHERE {manager_condition()} LIMIT 1"
         ).fetchone():
-            return "EXISTS", "A Society Manager account already exists."
+            return "EXISTS", "A Society Manager account already exists for this society."
 
         password_hash = hash_admin_password(password)
         cursor.execute("""
