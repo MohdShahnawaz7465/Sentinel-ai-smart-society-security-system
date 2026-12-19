@@ -24,7 +24,7 @@ STATUS_COLORS = {
     "ACKNOWLEDGED": "#F97316",
     "ASSIGNED": COLORS["warning"],
     "DISPATCHED": COLORS["primary"],
-    "ARRIVED": "#8B5CF6",
+    "ARRIVED": "#4F46E5",
     "RESOLUTION_SUBMITTED": "#06B6D4",
     "RESOLVED": COLORS["success"],
     "CANCELLED": COLORS["text_disabled"],
@@ -82,7 +82,7 @@ class EmergencySOSManagementPage(ctk.CTkFrame):
         left.pack(side="left", fill="x", expand=True, padx=18, pady=14)
         ctk.CTkLabel(
             left,
-            text="🚨 Emergency/SOS Control Center",
+            text="Emergency/SOS Control Center",
             font=FONTS["page_title"],
             text_color=COLORS["danger"],
         ).pack(anchor="w")
@@ -108,9 +108,9 @@ class EmergencySOSManagementPage(ctk.CTkFrame):
         self.summary.pack(fill="x", padx=17, pady=4)
         self.critical_label = self._summary_card("Critical Active", "0", "#EF4444")
         self.unassigned_label = self._summary_card("Needs Assignment", "0", "#F97316")
-        self.active_label = self._summary_card("Response Active", "0", "#3B82F6")
+        self.active_label = self._summary_card("Response Active", "0", "#4F46E5")
         self.approval_label = self._summary_card("Awaiting Closure", "0", "#06B6D4")
-        self.today_label = self._summary_card("Raised Today", "0", "#8B5CF6")
+        self.today_label = self._summary_card("Raised Today", "0", "#4F46E5")
 
     def _summary_card(self, title, value, color):
         card = ctk.CTkFrame(self.summary, **frame_style("card"))
@@ -204,7 +204,7 @@ class EmergencySOSManagementPage(ctk.CTkFrame):
         if not requests:
             ctk.CTkLabel(
                 self.request_container,
-                text="🛡\n\nNo Emergency/SOS requests match these filters.",
+                text="\n\nNo Emergency/SOS requests match these filters.",
                 font=("Segoe UI", 16),
                 justify="center",
             ).pack(pady=70)
@@ -239,7 +239,7 @@ class EmergencySOSManagementPage(ctk.CTkFrame):
         top.pack(fill="x")
         ctk.CTkLabel(
             top,
-            text=f"🚨 {request['request_number']} • {_friendly(request['emergency_type'])}",
+            text=f"{request['request_number']} • {_friendly(request['emergency_type'])}",
             font=("Segoe UI", 16, "bold"),
         ).pack(side="left")
         ctk.CTkLabel(
@@ -278,7 +278,7 @@ class EmergencySOSManagementPage(ctk.CTkFrame):
             self._button(
                 actions,
                 "Assign / Reassign",
-                "#2563EB",
+                "#0F172A",
                 lambda item=request: self.open_assignment(item),
             )
 
@@ -488,7 +488,7 @@ class EmergencySOSManagementPage(ctk.CTkFrame):
         body.pack(fill="both", expand=True, padx=18, pady=18)
         ctk.CTkLabel(
             body,
-            text=f"🚨 {request['request_number']}",
+            text=f"{request['request_number']}",
             font=("Segoe UI", 25, "bold"),
             text_color=STATUS_COLORS.get(request["status"]),
         ).pack(pady=(5, 4))
