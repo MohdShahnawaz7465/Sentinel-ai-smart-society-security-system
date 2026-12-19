@@ -85,7 +85,7 @@ class SecurityStaffActivityPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             heading_group,
-            text="📜 Security Staff Activity Logs",
+            text="Security Staff Activity Logs",
             font=FONTS["page_title"],
             text_color=COLORS["text"],
         ).pack(anchor="w")
@@ -119,7 +119,7 @@ class SecurityStaffActivityPage(ctk.CTkFrame):
             command=self.refresh_page,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         ).pack(side="right", padx=5)
@@ -330,7 +330,7 @@ class SecurityStaffActivityPage(ctk.CTkFrame):
             command=self.load_activities,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         ).pack(side="left", padx=4)
@@ -356,7 +356,7 @@ class SecurityStaffActivityPage(ctk.CTkFrame):
             fg_color=COLORS["success"],
             hover_color=COLORS["success"],
             command=self.export_csv,
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         ).pack(side="right", padx=4)
@@ -745,7 +745,7 @@ class SecurityStaffActivityPage(ctk.CTkFrame):
             command=lambda record=activity: self.show_activity_details(record),
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         ).pack(pady=3)
@@ -758,7 +758,7 @@ class SecurityStaffActivityPage(ctk.CTkFrame):
             fg_color=COLORS["danger"],
             hover_color=COLORS["danger_hover"],
             command=lambda aid=activity_id: self.remove_activity(aid),
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         ).pack(pady=3)
@@ -844,7 +844,7 @@ class SecurityStaffActivityPage(ctk.CTkFrame):
             command=window.destroy,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -891,7 +891,7 @@ class SecurityStaffActivityPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             window,
-            text="🧹 Retention Cleanup",
+            text="Retention Cleanup",
             font=FONTS["section_title"],
             text_color=COLORS["text"],
         ).pack(pady=(24, 8))
@@ -961,7 +961,7 @@ class SecurityStaffActivityPage(ctk.CTkFrame):
             fg_color=COLORS["danger"],
             hover_color=COLORS["danger_hover"],
             command=cleanup,
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         ).pack(pady=10)
