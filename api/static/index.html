@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sentinel AI — Resident Companion</title>
+  <link rel="icon" type="image/png" href="/api/logo" />
+  <style>
+    :root {
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --surface-alt: #F1F5F9;
+      --border: #E2E8F0;
+      --text: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --primary: #0F172A;
+      --primary-hover: #1E293B;
+      --indigo: #4F46E5;
+      --success: #059669;
+      --success-bg: #ECFDF5;
+      --danger: #DC2626;
+      --danger-bg: #FEF2F2;
+      --warning: #D97706;
+      --warning-bg: #FFFBEB;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+
+    .container { width: 100%; max-width: 520px; margin: 0 auto; padding: 20px 16px 40px; flex: 1; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04); }
+
+    .brand-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; color: var(--text); }
+    .pill { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--surface-alt); border: 1px solid var(--border); color: var(--indigo); letter-spacing: 0.4px; }
+
+    h1 { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+    .subtitle { font-size: 13px; color: var(--text-secondary); margin-bottom: 18px; }
+
+    label { display: block; font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin: 12px 0 6px; }
+    input, select {
+      width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px;
+      background: var(--surface); color: var(--text); font-size: 14px; outline: none; transition: border-color 0.15s;
+    }
+    input:focus, select:focus { border-color: var(--primary); }
+
+    .btn {
+      width: 100%; height: 44px; border: none; border-radius: 10px; font-size: 14px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: opacity 0.15s, background 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #FFFFFF; margin-top: 18px; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #FFFFFF; }
+    .btn-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #FECACA; }
+    .btn-outline { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+    .btn-sm { height: 36px; font-size: 13px; padding: 0 14px; width: auto; }
+
+    .error-msg { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: var(--danger-bg); color: var(--danger); font-size: 13px; display: none; }
+
+    /* Portal Shell */
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 16px; position: sticky; top: 0; z-index: 20; }
+    .topbar-inner { max-width: 520px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; }
+    .user-meta { font-size: 12px; color: var(--text-secondary); }
+    .user-name { font-size: 15px; font-weight: 700; color: var(--text); }
+
+    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 16px; background: var(--surface); padding: 6px; border: 1px solid var(--border); border-radius: 12px; }
+    .tab-btn { height: 36px; border: none; border-radius: 8px; background: transparent; color: var(--text-secondary); font-size: 12px; font-weight: 600; cursor: pointer; }
+    .tab-btn.active { background: var(--primary); color: #FFFFFF; }
+
+    .list { display: flex; flex-direction: column; gap: 12px; }
+    .item-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+    .item-title { font-size: 15px; font-weight: 700; }
+    .item-sub { font-size: 13px; color: var(--text-secondary); line-height: 1.45; }
+    .badge { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+    .badge-pending { background: var(--warning-bg); color: var(--warning); }
+    .badge-active { background: var(--success-bg); color: var(--success); }
+    .badge-neutral { background: var(--surface-alt); color: var(--text-secondary); }
+
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .empty { text-align: center; padding: 36px 16px; color: var(--text-muted); font-size: 14px; background: var(--surface); border: 1px dashed var(--border); border-radius: 12px; }
+
+    /* QR Modal */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 22px; width: 100%; max-width: 360px; text-align: center; }
+    .qr-img { width: 220px; height: 220px; margin: 14px auto; border: 1px solid var(--border); border-radius: 10px; padding: 8px; background: #FFFFFF; object-fit: contain; }
+  </style>
+</head>
+<body>
+  <!-- LOGIN VIEW -->
+  <div id="login-view" class="container" style="display:flex; flex-direction:column; justify-content:center;">
+    <div class="card">
+      <div class="brand-row">
+        <div class="brand"><img src="/api/logo" alt="Sentinel AI" style="width:28px;height:28px;border-radius:7px;" onerror="this.style.display='none'" /> SENTINEL AI</div>
+        <span class="pill">RESIDENT WEB</span>
+      </div>
+      <h1>Resident Companion</h1>
+      <p class="subtitle">Approve gate visitors, issue QR passes &amp; view society notices from your phone.</p>
+
+      <label for="society-select">Active Society</label>
+      <select id="society-select"><option value="">Loading societies...</option></select>
+
+      <label for="society-pin">Society PIN (6 Digits)</label>
+      <input id="society-pin" type="password" inputmode="numeric" placeholder="••••••" />
+
+      <label for="login-id">Phone or Email</label>
+      <input id="login-id" type="text" placeholder="e.g. 9876543210" />
+
+      <label for="login-pass">Password</label>
+      <input id="login-pass" type="password" placeholder="••••••••" />
+
+      <div id="login-error" class="error-msg"></div>
+      <button id="login-btn" class="btn btn-primary" onclick="handleLogin()">Sign In to Flat Portal</button>
+    </div>
+  </div>
+
+  <!-- PORTAL VIEW -->
+  <div id="portal-view" style="display:none;">
+    <div class="topbar">
+      <div class="topbar-inner">
+        <div>
+          <div id="header-name" class="user-name">Resident</div>
+          <div id="header-meta" class="user-meta">Flat --</div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-outline btn-sm" onclick="refreshCurrentTab()">↻ Refresh</button>
+          <button class="btn btn-outline btn-sm" onclick="logout()">Sign Out</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="tabs">
+        <button id="tab-requests" class="tab-btn active" onclick="switchTab('requests')">Approvals</button>
+        <button id="tab-passes" class="tab-btn" onclick="switchTab('passes')">Guest QR</button>
+        <button id="tab-notices" class="tab-btn" onclick="switchTab('notices')">Notices</button>
+        <button id="tab-help" class="tab-btn" onclick="switchTab('help')">Help / SOS</button>
+      </div>
+
+      <div id="tab-content" class="list"></div>
+    </div>
+  </div>
+
+  <!-- QR MODAL -->
+  <div id="qr-modal" class="modal-backdrop" onclick="closeQrModal(event)">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <h2 id="qr-title" style="font-size:17px;">Digital Guest Pass</h2>
+      <p id="qr-sub" class="subtitle" style="margin-bottom:6px;"></p>
+      <img id="qr-image" class="qr-img" alt="Guest Pass QR" />
+      <button class="btn btn-primary" onclick="document.getElementById('qr-modal').style.display='none'">Done</button>
+    </div>
+  </div>
+
+  <script>
+    let authToken = localStorage.getItem("sentinel_token") || "";
+    let activeTab = "requests";
+    let pollTimer = null;
+
+    async function apiFetch(path, options = {}) {
+      const headers = Object.assign({ "Content-Type": "application/json" }, options.headers || {});
+      if (authToken) headers["Authorization"] = "Bearer " + authToken;
+      const res = await fetch(path, Object.assign({}, options, { headers }));
+      if (res.status === 401 && authToken) {
+        logout();
+        throw new Error("Session expired");
+      }
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || "Request failed");
+      }
+      return res;
+    }
+
+    async function loadSocieties() {
+      try {
+        const res = await fetch("/api/societies");
+        const data = await res.json();
+        const sel = document.getElementById("society-select");
+        if (!data.societies.length) {
+          sel.innerHTML = '<option value="">No active society found</option>';
+          return;
+        }
+        sel.innerHTML = data.societies.map(s => `<option value="${s.id}">${s.name} (${s.society_code})</option>`).join("");
+      } catch (e) {
+        document.getElementById("society-select").innerHTML = '<option value="">Unable to load societies</option>';
+      }
+    }
+
+    async function handleLogin() {
+      const errBox = document.getElementById("login-error");
+      errBox.style.display = "none";
+      const society_id = Number(document.getElementById("society-select").value);
+      const society_pin = document.getElementById("society-pin").value.trim();
+      const login_id = document.getElementById("login-id").value.trim();
+      const password = document.getElementById("login-pass").value;
+
+      if (!society_id || !society_pin || !login_id || !password) {
+        errBox.textContent = "Please fill in society, PIN, phone/email, and password.";
+        errBox.style.display = "block";
+        return;
+      }
+
+      const btn = document.getElementById("login-btn");
+      btn.disabled = true;
+      btn.textContent = "Verifying...";
+      try {
+        const res = await apiFetch("/api/resident/login", {
+          method: "POST",
+          body: JSON.stringify({ society_id, society_pin, login_id, password })
+        });
+        const data = await res.json();
+        authToken = data.token;
+        localStorage.setItem("sentinel_token", authToken);
+        enterPortal(data.resident, data.society);
+      } catch (e) {
+        errBox.textContent = e.message;
+        errBox.style.display = "block";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Sign In to Flat Portal";
+      }
+    }
+
+    function enterPortal(resident, society) {
+      document.getElementById("login-view").style.display = "none";
+      document.getElementById("portal-view").style.display = "block";
+      document.getElementById("header-name").textContent = resident.name;
+      document.getElementById("header-meta").textContent = `Flat ${resident.flat_number} • ${society.name || "Sentinel AI"}`;
+      switchTab("requests");
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(() => { if (activeTab === "requests") refreshCurrentTab(); }, 15000);
+    }
+
+    function logout() {
+      authToken = "";
+      localStorage.removeItem("sentinel_token");
+      if (pollTimer) clearInterval(pollTimer);
+      document.getElementById("portal-view").style.display = "none";
+      document.getElementById("login-view").style.display = "flex";
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      ["requests", "passes", "notices", "help"].forEach(t => {
+        document.getElementById("tab-" + t).classList.toggle("active", t === tab);
+      });
+      refreshCurrentTab();
+    }
+
+    async function refreshCurrentTab() {
+      const box = document.getElementById("tab-content");
+      box.innerHTML = '<div class="empty">Loading...</div>';
+      try {
+        if (activeTab === "requests") await renderRequests(box);
+        else if (activeTab === "passes") await renderPasses(box);
+        else if (activeTab === "notices") await renderNotices(box);
+        else await renderHelp(box);
+      } catch (e) {
+        box.innerHTML = `<div class="empty">${e.message}</div>`;
+      }
+    }
+
+    async function renderRequests(box) {
+      const res = await apiFetch("/api/resident/requests");
+      const { requests } = await res.json();
+      if (!requests.length) {
+        box.innerHTML = '<div class="empty">✅ No pending gate visitor requests for your flat.</div>';
+        return;
+      }
+      box.innerHTML = requests.map(r => `
+        <div class="item-card">
+          <div class="item-top">
+            <div>
+              <div class="item-title">${escapeHtml(r.visitor_name)}</div>
+              <div class="item-sub">${escapeHtml(r.visitor_type)}${r.company ? " • " + escapeHtml(r.company) : ""}</div>
+            </div>
+            <span class="badge badge-pending">PENDING</span>
+          </div>
+          <div class="item-sub">
+            Phone: ${escapeHtml(r.phone || "—")}<br/>
+            Purpose: ${escapeHtml(r.purpose || "General Visit")}<br/>
+            Requested: ${escapeHtml(r.request_time)}
+          </div>
+          <div class="actions">
+            <button class="btn btn-success" onclick="decideRequest(${r.request_id}, 'approve')">✓ Approve</button>
+            <button class="btn btn-danger" onclick="decideRequest(${r.request_id}, 'reject')">✕ Decline</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function decideRequest(requestId, action) {
+      try {
+        const res = await apiFetch(`/api/resident/requests/${requestId}/${action}`, { method: "POST", body: "{}" });
+        const data = await res.json();
+        await refreshCurrentTab();
+        if (action === "approve" && data.qr_generated && data.guest_pass_id) {
+          openQrModal(data.guest_pass_id, data.visitor_name);
+        }
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function renderPasses(box) {
+      const res = await apiFetch("/api/resident/passes");
+      const { passes } = await res.json();
+      const inviteCard = `
+        <div class="item-card">
+          <div class="item-title" style="margin-bottom:4px;">+ Pre-Invite Guest</div>
+          <div class="item-sub" style="margin-bottom:8px;">Generate an instant 24h Gate QR pass before your guest arrives.</div>
+          <label for="inv-name">Guest Name</label>
+          <input id="inv-name" type="text" placeholder="e.g. Kabir Sharma" />
+          <label for="inv-phone">Phone (Optional)</label>
+          <input id="inv-phone" type="tel" placeholder="e.g. 9876543210" />
+          <label for="inv-purpose">Purpose</label>
+          <input id="inv-purpose" type="text" placeholder="e.g. Family Visit" />
+          <button class="btn btn-primary" onclick="submitPreInvite()">Generate Instant QR Pass</button>
+        </div>`;
+      const listHtml = !passes.length
+        ? '<div class="empty">No Digital Guest Passes issued yet.</div>'
+        : passes.map(p => `
+        <div class="item-card">
+          <div class="item-top">
+            <div>
+              <div class="item-title">${escapeHtml(p.visitor_name)}</div>
+              <div class="item-sub">Pass #${p.pass_id} • Flat ${escapeHtml(p.flat_number)}</div>
+            </div>
+            <span class="badge ${p.status === 'ACTIVE' ? 'badge-active' : 'badge-neutral'}">${escapeHtml(p.status)}</span>
+          </div>
+          <div class="item-sub">Expires: ${escapeHtml(p.expiry_time || "—")}</div>
+          ${p.has_qr ? `<div style="margin-top:12px;"><button class="btn btn-outline btn-sm" onclick="openQrModal(${p.pass_id}, '${escapeHtml(p.visitor_name)}')">Show QR Code</button></div>` : ""}
+        </div>`).join("");
+      box.innerHTML = inviteCard + listHtml;
+    }
+
+    async function submitPreInvite() {
+      const guest_name = document.getElementById("inv-name").value.trim();
+      const phone = document.getElementById("inv-phone").value.trim();
+      const purpose = document.getElementById("inv-purpose").value.trim() || "Pre-invited Guest";
+      if (!guest_name) { alert("Please enter guest name."); return; }
+      try {
+        const res = await apiFetch("/api/resident/guests/invite", {
+          method: "POST",
+          body: JSON.stringify({ guest_name, phone, purpose })
+        });
+        const data = await res.json();
+        await refreshCurrentTab();
+        if (data.qr_generated && data.guest_pass_id) {
+          openQrModal(data.guest_pass_id, data.visitor_name);
+        }
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function renderHelp(box) {
+      const res = await apiFetch("/api/resident/complaints");
+      const { complaints } = await res.json();
+      const sosCard = `
+        <div class="item-card" style="border-color:#FECACA;">
+          <div class="item-title" style="color:var(--danger); margin-bottom:4px;">🚨 Emergency SOS Alert</div>
+          <div class="item-sub" style="margin-bottom:8px;">Dispatch immediate alert to gate security &amp; society manager.</div>
+          <label for="sos-type">Emergency Type</label>
+          <select id="sos-type">
+            <option value="SECURITY">Security Threat</option>
+            <option value="MEDICAL">Medical Emergency</option>
+            <option value="FIRE">Fire / Gas Leak</option>
+            <option value="LIFT">Lift Stuck</option>
+          </select>
+          <label for="sos-desc">Details</label>
+          <input id="sos-desc" type="text" placeholder="Describe the emergency briefly..." />
+          <button class="btn" style="background:var(--danger); color:#FFFFFF; margin-top:12px;" onclick="submitSos()">Trigger Emergency SOS</button>
+        </div>`;
+      const compCard = `
+        <div class="item-card">
+          <div class="item-title" style="margin-bottom:4px;">📝 Raise Maintenance Complaint</div>
+          <label for="comp-sub">Subject</label>
+          <input id="comp-sub" type="text" placeholder="e.g. Water leakage in bathroom" />
+          <label for="comp-desc">Description</label>
+          <input id="comp-desc" type="text" placeholder="Describe the issue..." />
+          <button class="btn btn-primary" onclick="submitComplaint()">Submit Complaint</button>
+        </div>`;
+      const prevList = complaints.map(c => `
+        <div class="item-card">
+          <div class="item-top">
+            <div class="item-title">${escapeHtml(c.subject)}</div>
+            <span class="badge badge-neutral">${escapeHtml(c.status)}</span>
+          </div>
+          <div class="item-sub">${escapeHtml(c.description)}</div>
+        </div>`).join("");
+      box.innerHTML = sosCard + compCard + prevList;
+    }
+
+    async function submitSos() {
+      const emergency_type = document.getElementById("sos-type").value;
+      const description = document.getElementById("sos-desc").value.trim();
+      if (description.length < 5) { alert("Please describe the emergency (at least 5 characters)."); return; }
+      try {
+        const res = await apiFetch("/api/resident/sos", {
+          method: "POST",
+          body: JSON.stringify({ emergency_type, description })
+        });
+        const data = await res.json();
+        alert("Emergency SOS Dispatched! Alert ID: #" + data.sos_id);
+        document.getElementById("sos-desc").value = "";
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function submitComplaint() {
+      const subject = document.getElementById("comp-sub").value.trim();
+      const description = document.getElementById("comp-desc").value.trim();
+      if (!subject || description.length < 5) { alert("Please enter subject and description."); return; }
+      try {
+        await apiFetch("/api/resident/complaints", {
+          method: "POST",
+          body: JSON.stringify({ subject, description })
+        });
+        await refreshCurrentTab();
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function renderNotices(box) {
+      const [annRes, notRes] = await Promise.all([
+        apiFetch("/api/resident/announcements"),
+        apiFetch("/api/resident/notifications")
+      ]);
+      const { announcements } = await annRes.json();
+      const { notifications } = await notRes.json();
+
+      let html = "";
+      announcements.forEach(a => {
+        html += `
+          <div class="item-card">
+            <div class="item-top">
+              <div class="item-title">📢 ${escapeHtml(a.title)}</div>
+              <span class="badge badge-neutral">${escapeHtml(a.category)}</span>
+            </div>
+            <div class="item-sub">${escapeHtml(a.message)}</div>
+          </div>`;
+      });
+      notifications.forEach(n => {
+        html += `
+          <div class="item-card">
+            <div class="item-top">
+              <div class="item-title">🔔 ${escapeHtml(n.title)}</div>
+              <span class="badge badge-neutral">${escapeHtml(n.type)}</span>
+            </div>
+            <div class="item-sub">${escapeHtml(n.message)}</div>
+          </div>`;
+      });
+      box.innerHTML = html || '<div class="empty">No announcements or notifications.</div>';
+    }
+
+    async function openQrModal(passId, visitorName) {
+      try {
+        const res = await apiFetch(`/api/resident/passes/${passId}/qr`);
+        const blob = await res.blob();
+        document.getElementById("qr-title").textContent = visitorName || "Guest Pass";
+        document.getElementById("qr-sub").textContent = `Pass #${passId} • Show at Main Gate`;
+        document.getElementById("qr-image").src = URL.createObjectURL(blob);
+        document.getElementById("qr-modal").style.display = "flex";
+      } catch (e) {
+        alert("Unable to load QR image: " + e.message);
+      }
+    }
+
+    function closeQrModal(e) {
+      if (e.target.id === "qr-modal") document.getElementById("qr-modal").style.display = "none";
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+    }
+
+    (async function init() {
+      await loadSocieties();
+      if (authToken) {
+        try {
+          const res = await apiFetch("/api/resident/me");
+          const data = await res.json();
+          enterPortal(data.resident, data.society);
+        } catch {
+          logout();
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
