@@ -137,7 +137,7 @@ class AdminActivityPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             panel,
-            text="🔒 Access Denied",
+            text="Access Denied",
             font=("Segoe UI", 28, "bold"),
         ).pack(padx=50, pady=(40, 12))
 
@@ -193,7 +193,7 @@ class AdminActivityPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             header,
-            text="🛡 Society Manager Activity",
+            text="Society Manager Activity",
             font=("Segoe UI", 28, "bold"),
             anchor="w",
         ).grid(row=0, column=1, sticky="w")
@@ -228,8 +228,8 @@ class AdminActivityPage(ctk.CTkFrame):
             stats.grid_columnconfigure(column, weight=1)
 
         definitions = [
-            ("ALL", "Total", "📋", "#2563EB"),
-            ("TODAY", "Today", "📅", "#7C3AED"),
+            ("ALL", "Total", "📋", "#0F172A"),
+            ("TODAY", "Today", "📅", "#0F172A"),
             ("LOGIN", "Logins", "🔐", "#0891B2"),
             ("SUCCESS", "Successful", "✅", "#16A34A"),
             ("FAILED", "Failed", "❌", "#DC2626"),
@@ -354,14 +354,14 @@ class AdminActivityPage(ctk.CTkFrame):
 
         ctk.CTkButton(
             bar,
-            text="📤 Export CSV",
+            text="Export CSV",
             width=130,
             command=self.export_csv,
         ).grid(row=0, column=2, padx=5)
 
         ctk.CTkButton(
             bar,
-            text="🧹 Retention Cleanup",
+            text="Retention Cleanup",
             width=155,
             fg_color="#B45309",
             hover_color="#92400E",
@@ -736,7 +736,7 @@ class AdminActivityPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             window,
-            text="🧹 Audit Log Retention",
+            text="Audit Log Retention",
             font=("Segoe UI", 23, "bold"),
         ).pack(pady=(25, 8))
 
