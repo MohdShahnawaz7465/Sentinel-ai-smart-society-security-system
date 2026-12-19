@@ -116,7 +116,7 @@ class SocietyDocumentManagementPage(ctk.CTkFrame):
         left.pack(side="left", fill="x", expand=True, padx=18, pady=14)
         ctk.CTkLabel(
             left,
-            text="📚 Society Documents",
+            text="Society Documents",
             font=FONTS["page_title"],
             text_color=COLORS["text"],
         ).pack(anchor="w")
@@ -133,6 +133,7 @@ class SocietyDocumentManagementPage(ctk.CTkFrame):
             width=160,
             height=42,
             fg_color=COLORS["manager"],
+            text_color="#FFFFFF",
             hover_color=COLORS["manager_hover"],
             command=self.open_upload_form,
         ).pack(side="right", padx=(5, 18))
@@ -146,11 +147,11 @@ class SocietyDocumentManagementPage(ctk.CTkFrame):
     def _build_summary(self):
         self.summary = ctk.CTkFrame(self, fg_color="transparent")
         self.summary.pack(fill="x", padx=17, pady=4)
-        self.all_label = self._summary_card("All", "0", "#3B82F6")
+        self.all_label = self._summary_card("All", "0", "#4F46E5")
         self.draft_label = self._summary_card("Draft", "0", "#94A3B8")
         self.published_label = self._summary_card("Published", "0", "#22C55E")
         self.archived_label = self._summary_card("Archived", "0", "#F97316")
-        self.ack_label = self._summary_card("Require Ack", "0", "#8B5CF6")
+        self.ack_label = self._summary_card("Require Ack", "0", "#4F46E5")
 
     def _summary_card(self, title, value, color):
         card = ctk.CTkFrame(self.summary, **frame_style("card"))
@@ -238,7 +239,7 @@ class SocietyDocumentManagementPage(ctk.CTkFrame):
         if not documents:
             ctk.CTkLabel(
                 self.document_container,
-                text="📚\n\nNo Society Documents match these filters.",
+                text="\n\nNo Society Documents match these filters.",
                 font=("Segoe UI", 16),
                 justify="center",
             ).pack(pady=70)
@@ -262,7 +263,7 @@ class SocietyDocumentManagementPage(ctk.CTkFrame):
         top.pack(fill="x")
         ctk.CTkLabel(
             top,
-            text=f"📄 {document['title']} • {document['document_number']}",
+            text=f"{document['title']} • {document['document_number']}",
             font=("Segoe UI", 16, "bold"),
         ).pack(side="left")
         ctk.CTkLabel(
@@ -290,10 +291,10 @@ class SocietyDocumentManagementPage(ctk.CTkFrame):
         actions = ctk.CTkFrame(card, fg_color="transparent")
         actions.pack(side="right", padx=12, pady=8)
         self._button(actions, "Open", "#475569", lambda item=document: self.open_file(item))
-        self._button(actions, "Details & Audit", "#2563EB", lambda item=document: self.show_details(item))
+        self._button(actions, "Details & Audit", "#0F172A", lambda item=document: self.show_details(item))
 
         if status != "ARCHIVED":
-            self._button(actions, "Edit Metadata", "#7C3AED", lambda item=document: self.open_metadata_form(item))
+            self._button(actions, "Edit Metadata", "#0F172A", lambda item=document: self.open_metadata_form(item))
             self._button(actions, "New Version", "#0F766E", lambda item=document: self.replace_version(item))
         if status == "DRAFT":
             self._button(actions, "Publish", "#16A34A", lambda item=document: self.publish(item))
@@ -590,7 +591,7 @@ class SocietyDocumentManagementPage(ctk.CTkFrame):
         body.pack(fill="both", expand=True, padx=18, pady=18)
 
         ctk.CTkLabel(
-            body, text=f"📄 {document['title']}", font=("Segoe UI", 24, "bold")
+            body, text=f"{document['title']}", font=("Segoe UI", 24, "bold")
         ).pack(pady=(5, 3))
         ctk.CTkLabel(
             body,
