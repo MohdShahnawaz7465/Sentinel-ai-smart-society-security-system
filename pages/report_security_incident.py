@@ -19,6 +19,7 @@ from database.gate_shift_db import (
 )
 from database.incident_patrol_db import report_security_incident
 from database.security_staff_activity_db import log_security_staff_activity
+from database.attachment_scope import remove_society_attachment, store_society_attachment
 
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -142,7 +143,7 @@ class ReportSecurityIncidentPage(ctk.CTkFrame):
         heading.pack(side="left", fill="x", expand=True, padx=18, pady=14)
         ctk.CTkLabel(
             heading,
-            text="🚨 Report Emergency Incident",
+            text="Report Emergency Incident",
             font=FONTS["page_title"],
             text_color=COLORS["text"],
         ).pack(anchor="w")
@@ -288,12 +289,12 @@ class ReportSecurityIncidentPage(ctk.CTkFrame):
         buttons.pack(fill="x", padx=11, pady=(5, 18))
         self.submit_button = ctk.CTkButton(
             buttons,
-            text="🚨 Submit Incident",
+            text="Submit Incident",
             height=SIZES["button_height"],
             fg_color=COLORS["danger"],
             hover_color=COLORS["danger_hover"],
             command=self.submit_incident,
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         )
@@ -317,7 +318,7 @@ class ReportSecurityIncidentPage(ctk.CTkFrame):
         evidence.grid(row=0, column=1, sticky="nsew", padx=(8, 0))
         ctk.CTkLabel(
             evidence,
-            text="📷 Evidence Image",
+            text="Evidence Image",
             font=FONTS["section_title"],
             text_color=COLORS["text"],
         ).pack(pady=(18, 5))
@@ -356,7 +357,7 @@ class ReportSecurityIncidentPage(ctk.CTkFrame):
             command=self.choose_evidence,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -437,15 +438,13 @@ class ReportSecurityIncidentPage(ctk.CTkFrame):
     def _save_evidence_copy(self):
         if not self.selected_evidence_path:
             return ""
-        os.makedirs(EVIDENCE_DIRECTORY, exist_ok=True)
-        extension = os.path.splitext(self.selected_evidence_path)[1].lower() or ".jpg"
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-        filename = (
-            f"incident_staff_{self.staff_session['staff_id']}_{timestamp}{extension}"
+        return store_society_attachment(
+            self.selected_evidence_path,
+            "security_incident_evidence",
+            prefix=f"incident_staff_{self.staff_session['staff_id']}",
+            allowed_extensions=(".jpg", ".jpeg", ".png", ".webp", ".bmp"),
+            max_bytes=15 * 1024 * 1024,
         )
-        destination = os.path.join(EVIDENCE_DIRECTORY, filename)
-        shutil.copy2(self.selected_evidence_path, destination)
-        return os.path.relpath(destination, PROJECT_ROOT)
 
     # =====================================================
     # SUBMIT
@@ -513,15 +512,13 @@ class ReportSecurityIncidentPage(ctk.CTkFrame):
                 self.success_callback(incident_id)
         except Exception as error:
             if evidence_path:
-                full_path = os.path.join(PROJECT_ROOT, evidence_path)
                 try:
-                    if os.path.isfile(full_path):
-                        os.remove(full_path)
+                    remove_society_attachment(evidence_path, "security_incident_evidence")
                 except Exception:
                     pass
             messagebox.showerror("Incident Submission Failed", str(error))
         finally:
-            self.submit_button.configure(state="normal", text="🚨 Submit Incident")
+            self.submit_button.configure(state="normal", text="Submit Incident")
 
     def clear_form(self):
         self.incident_type_menu.set("Suspicious Person")
