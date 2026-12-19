@@ -169,7 +169,7 @@ class SocietyStaffAttendancePage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             heading,
-            text="🕒 Society Staff Attendance",
+            text="Society Staff Attendance",
             font=FONTS["page_title"],
             text_color=TEXT,
         ).pack(anchor="w")
