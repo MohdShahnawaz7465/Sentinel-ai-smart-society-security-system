@@ -4,7 +4,6 @@ Project destination:
     pages/incident_patrol_management.py
 """
 
-import os
 from datetime import datetime
 from tkinter import messagebox
 
@@ -30,6 +29,7 @@ from database.incident_patrol_db import (
     update_patrol_status,
 )
 from database.security_staff_db import get_all_security_staff
+from pages.helpers.attachment_ui import attachment_available, open_attachment
 from ui.theme import COLORS, FONTS, apply_button_consistency, frame_style
 
 
@@ -87,7 +87,7 @@ class IncidentPatrolManagement(ctk.CTkFrame):
         text.pack(side="left", fill="x", expand=True, padx=18, pady=13)
         ctk.CTkLabel(
             text,
-            text="🚨 Incident & Guard Patrol Management",
+            text="Incident & Guard Patrol Management",
             font=FONTS["page_title"],
             text_color=COLORS["text"],
         ).pack(anchor="w")
@@ -268,7 +268,7 @@ class IncidentPatrolManagement(ctk.CTkFrame):
         ).pack(fill="x", padx=14, pady=(3, 8))
         actions = ctk.CTkFrame(card, fg_color="transparent")
         actions.pack(fill="x", padx=11, pady=(0, 10))
-        if snapshot:
+        if snapshot and attachment_available(snapshot, "security_incident_evidence"):
             ctk.CTkButton(
                 actions, text="View Evidence", width=105,
                 command=lambda path=snapshot: self.open_evidence(path),
@@ -294,16 +294,12 @@ class IncidentPatrolManagement(ctk.CTkFrame):
         ).pack(side="right", padx=3)
 
     def open_evidence(self, path):
-        path = os.path.abspath(path)
-        if not os.path.isfile(path):
-            messagebox.showwarning("Evidence Missing", f"File was not found:\n{path}")
-            return
-        try:
-            os.startfile(path)
-        except AttributeError:
-            messagebox.showinfo("Evidence Path", path)
-        except Exception as error:
-            messagebox.showerror("Evidence Error", str(error))
+        return open_attachment(
+            path,
+            "security_incident_evidence",
+            parent=self.winfo_toplevel(),
+            title="Incident evidence",
+        )
 
     def change_incident_status(self, incident_id, status, notes=""):
         try:
@@ -456,7 +452,7 @@ class IncidentPatrolManagement(ctk.CTkFrame):
         header = ctk.CTkFrame(card, fg_color="transparent")
         header.pack(fill="x", padx=14, pady=(11, 4))
         ctk.CTkLabel(
-            header, text=f"🗺 {route[1]}", font=("Segoe UI", 16, "bold")
+            header, text=f"{route[1]}", font=("Segoe UI", 16, "bold")
         ).pack(side="left")
         self._badge(header, route[4], STATUS_COLORS.get(route[4], "#64748B"))
         checkpoints = get_patrol_checkpoints(route[0])
@@ -505,7 +501,7 @@ class IncidentPatrolManagement(ctk.CTkFrame):
         window.geometry("500x570")
         window.grab_set()
         ctk.CTkLabel(
-            window, text=f"📍 {route[1]} Checkpoint", font=("Segoe UI", 21, "bold")
+            window, text=f"{route[1]} Checkpoint", font=("Segoe UI", 21, "bold")
         ).pack(pady=(20, 10))
         fields = ctk.CTkFrame(window)
         fields.pack(fill="both", expand=True, padx=25, pady=8)
@@ -699,7 +695,7 @@ class IncidentPatrolManagement(ctk.CTkFrame):
             header.pack(fill="x", padx=14, pady=(11, 3))
             ctk.CTkLabel(
                 header,
-                text=f"🚶 {assignment[4]} • {assignment[2]}",
+                text=f"{assignment[4]} • {assignment[2]}",
                 font=("Segoe UI", 16, "bold"),
             ).pack(side="left")
             self._badge(
