@@ -6,7 +6,9 @@ dashboard and Security Alerts pages continue to work. New detailed helpers
 provide stable named columns for upgraded pages.
 """
 
+import os
 from datetime import datetime
+from pathlib import Path
 
 from database.create_database import get_connection
 from database.society_session import begin_account_scope, get_current_society
@@ -496,6 +498,68 @@ def get_security_event_by_id(event_id, detailed=True):
 
         return cursor.fetchone()
 
+    finally:
+        conn.close()
+
+
+def security_event_snapshot_is_scoped(event_id, snapshot_path):
+    """Return True only when the snapshot path is exclusively owned by this society."""
+    raw_path = str(snapshot_path or "").strip()
+    society_id = get_current_society()
+    if not raw_path or type(society_id) is not int or society_id < 1:
+        return False
+
+    def normalized_path(value):
+        value = str(value or "").strip()
+        if not value:
+            return None
+        candidate = Path(value).expanduser()
+        if not candidate.is_absolute():
+            candidate = Path(__file__).resolve().parents[1] / candidate
+        try:
+            return os.path.normcase(str(candidate.resolve(strict=False)))
+        except (OSError, RuntimeError, ValueError):
+            return os.path.normcase(os.path.abspath(os.path.normpath(str(candidate))))
+
+    target = normalized_path(raw_path)
+    conn = get_connection()
+    cursor = conn.cursor()
+    try:
+        columns = _table_columns(cursor, "security_events")
+        if "snapshot_path" in columns and "image_path" in columns:
+            path_sql = "COALESCE(snapshot_path, image_path)"
+        elif "snapshot_path" in columns:
+            path_sql = "snapshot_path"
+        elif "image_path" in columns:
+            path_sql = "image_path"
+        else:
+            return False
+
+        selected = cursor.execute(
+            f"SELECT {path_sql} FROM security_events WHERE id=? AND ({_event_condition(cursor)}) LIMIT 1",
+            (event_id,),
+        ).fetchone()
+        if selected is None or normalized_path(selected[0]) != target:
+            return False
+
+        rows = cursor.execute(
+            f"SELECT id, {path_sql} FROM security_events WHERE {path_sql} IS NOT NULL"
+        ).fetchall()
+        matching_ids = [row_id for row_id, value in rows if normalized_path(value) == target]
+        if not matching_ids:
+            return False
+
+        for row_id in matching_ids:
+            owner = cursor.execute(
+                "SELECT society_id FROM sentinel_society_records "
+                "WHERE table_name='security_events' AND record_key=?",
+                (str(row_id),),
+            ).fetchone()
+            if owner is None or owner[0] != society_id:
+                return False
+        return True
+    except Exception:
+        return False
     finally:
         conn.close()
 
