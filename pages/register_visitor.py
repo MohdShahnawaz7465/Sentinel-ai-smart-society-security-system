@@ -41,7 +41,7 @@ TRAIN_SCRIPT = os.path.join(
 # THEME
 # ==========================================================
 
-ctk.set_appearance_mode("dark")
+ctk.set_appearance_mode("light")
 ctk.set_default_color_theme("blue")
 
 
@@ -78,7 +78,7 @@ class RegisterVisitorApp(ctk.CTk):
 
         ctk.CTkLabel(
             self,
-            text="👤 Register New Visitor",
+            text="Register New Visitor",
             font=FONTS["page_title"],
             text_color=COLORS["text"],
         ).pack(pady=(20, 10))
@@ -268,7 +268,7 @@ class RegisterVisitorApp(ctk.CTk):
 
         self.status_label = ctk.CTkLabel(
             left,
-            text="🟡 Face registration required",
+            text="Face registration required",
             font=FONTS["body_bold"],
             text_color=COLORS["warning"]
         )
@@ -291,7 +291,7 @@ class RegisterVisitorApp(ctk.CTk):
 
         self.preview = ctk.CTkLabel(
             right,
-            text="📷\nNo Photo",
+            text="\nNo Photo",
             width=220,
             height=220,
             font=FONTS["section_title"],
@@ -309,7 +309,7 @@ class RegisterVisitorApp(ctk.CTk):
             command=self.select_photo,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         ).pack(pady=10)
@@ -362,13 +362,13 @@ class RegisterVisitorApp(ctk.CTk):
 
         self.save_btn = ctk.CTkButton(
             button_frame,
-            text="✅ Register Visitor",
+            text="Register Visitor",
             width=190,
             height=48,
             command=self.save_visitor,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         )
@@ -381,7 +381,7 @@ class RegisterVisitorApp(ctk.CTk):
 
         ctk.CTkButton(
             button_frame,
-            text="🧹 Clear",
+            text="Clear",
             width=190,
             height=48,
             fg_color=COLORS["warning"],
@@ -398,13 +398,13 @@ class RegisterVisitorApp(ctk.CTk):
 
         ctk.CTkButton(
             button_frame,
-            text="❌ Cancel",
+            text="Cancel",
             width=190,
             height=48,
             fg_color=COLORS["danger"],
             hover_color=COLORS["danger_hover"],
             command=self.destroy,
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         ).grid(
@@ -840,7 +840,7 @@ class RegisterVisitorApp(ctk.CTk):
 
             self.save_btn.configure(
                 state="normal",
-                text="✅ Register Visitor"
+                text="Register Visitor"
             )
 
     # ======================================================
@@ -923,7 +923,7 @@ class RegisterVisitorApp(ctk.CTk):
                 )
 
                 self.status_label.configure(
-                    text="🟠 Registration Pending",
+                    text="Registration Pending",
                     text_color=COLORS["warning"]
                 )
 
@@ -992,7 +992,7 @@ class RegisterVisitorApp(ctk.CTk):
                 )
 
                 self.status_label.configure(
-                    text="🟠 Registration Pending",
+                    text="Registration Pending",
                     text_color=COLORS["warning"]
                 )
 
@@ -1021,7 +1021,7 @@ class RegisterVisitorApp(ctk.CTk):
             # ==================================================
 
             self.status_label.configure(
-                text="🟢 Visitor Registered",
+                text="Visitor Registered",
                 text_color=COLORS["success"]
             )
 
@@ -1059,7 +1059,7 @@ class RegisterVisitorApp(ctk.CTk):
                     )
 
             self.status_label.configure(
-                text="🔴 Registration Incomplete",
+                text="Registration Incomplete",
                 text_color=COLORS["danger"]
             )
 
@@ -1195,13 +1195,13 @@ class RegisterVisitorApp(ctk.CTk):
 
         self.preview.configure(
             image=None,
-            text="📷\nNo Photo"
+            text="\nNo Photo"
         )
 
         self.preview.image = None
 
         self.status_label.configure(
-            text="🟡 Face registration required",
+            text="Face registration required",
             text_color=COLORS["warning"]
         )
 
