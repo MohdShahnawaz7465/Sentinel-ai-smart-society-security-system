@@ -28,7 +28,7 @@ class EditFamilyMember(ctk.CTkToplevel):
 
         ctk.CTkLabel(
             self,
-            text="✏️ Edit Family Member",
+            text="Edit Family Member",
             font=FONTS["page_title"],
             text_color=COLORS["text"],
         ).pack(pady=(25, 5))
@@ -237,14 +237,14 @@ class EditFamilyMember(ctk.CTkToplevel):
 
         ctk.CTkButton(
             button_frame,
-            text="💾 Save Changes",
+            text="Save Changes",
             width=220,
             height=45,
             font=FONTS["button"],
             command=self.save_changes,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             corner_radius=10,
         ).pack(
             side="left",
