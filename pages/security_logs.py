@@ -1,12 +1,14 @@
 import customtkinter as ctk
 import os
+from tkinter import messagebox
 
 from ui.layout import create_page
 from ui.theme import *
 
 from database.security_event_db import (
     get_all_security_events,
-    search_security_events
+    search_security_events,
+    security_event_snapshot_is_scoped,
 )
 
 table = None
@@ -87,9 +89,9 @@ def load_events(events):
 
             ctk.CTkButton(
                 line,
-                text="👁 View",
+                text="View",
                 width=90,
-                command=lambda p=snapshot: open_snapshot(p)
+                command=lambda eid=event_id, p=snapshot: open_snapshot(eid, p)
             ).pack(side="left", padx=5)
 
         else:
@@ -120,11 +122,28 @@ def clear_search():
     load_events(get_all_security_events())
 
 
-def open_snapshot(path):
+def open_snapshot(event_id, path):
+    """Open an event snapshot only when its file path is owned by this society."""
+    if not path or not security_event_snapshot_is_scoped(event_id, path):
+        messagebox.showwarning(
+            "Snapshot Unavailable",
+            "This snapshot has unverified or shared society ownership and cannot be opened.",
+        )
+        return
 
-    if path and os.path.exists(path):
+    resolved_path = path if os.path.isabs(path) else os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))), path
+    )
+    if not os.path.isfile(resolved_path):
+        messagebox.showwarning(
+            "Snapshot Missing", "The security-event snapshot file was not found."
+        )
+        return
 
-        os.startfile(path)
+    try:
+        os.startfile(resolved_path)
+    except Exception as error:
+        messagebox.showerror("Snapshot Error", str(error))
 
 
 def show_security_logs(main_frame):
