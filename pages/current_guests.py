@@ -32,7 +32,7 @@ def show_current_guests(
 
     title = ctk.CTkLabel(
         main_frame,
-        text="👤 Current Guests",
+        text="Current Guests",
         font=FONTS["page_title"],
         text_color=COLORS["text"],
     )
@@ -60,7 +60,7 @@ def show_current_guests(
         ),
         fg_color=COLORS["primary"],
         hover_color=COLORS["primary_hover"],
-        text_color=COLORS["text"],
+        text_color="#FFFFFF",
         font=FONTS["button"],
         corner_radius=10,
     )
@@ -154,7 +154,7 @@ def show_current_guests(
 
         ctk.CTkLabel(
             card,
-            text=f"👤 {name}",
+            text=f"{name}",
             font=FONTS["card_title"],
             text_color=COLORS["text"],
         ).pack(
