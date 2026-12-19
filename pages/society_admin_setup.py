@@ -72,7 +72,7 @@ class SocietyAdminSetupPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             header,
-            text="🛡️ Sentinel AI",
+            text="Sentinel AI",
             font=FONTS["card_title"],
             text_color=COLORS["primary"],
         ).pack(side="right", padx=8)
@@ -177,13 +177,13 @@ class SocietyAdminSetupPage(ctk.CTkFrame):
 
         self.create_button = ctk.CTkButton(
             form,
-            text="🔐 Create Society Manager Account",
+            text="Create Society Manager Account",
             height=44,
             font=FONTS["button"],
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
             command=self.create_account,
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             corner_radius=10,
         )
         self.create_button.pack(fill="x", pady=(5, 8))
@@ -294,7 +294,7 @@ class SocietyAdminSetupPage(ctk.CTkFrame):
 
         valid, message = validate_admin_password(password)
         self.password_help.configure(
-            text="✓ Strong password" if valid else message,
+            text="Strong password" if valid else message,
             text_color=COLORS["success"] if valid else COLORS["warning"],
         )
 
@@ -433,7 +433,7 @@ class SocietyAdminSetupPage(ctk.CTkFrame):
             if self.winfo_exists():
                 self.create_button.configure(
                     state="normal",
-                    text="🔐 Create Society Manager Account",
+                    text="Create Society Manager Account",
                 )
 
 
