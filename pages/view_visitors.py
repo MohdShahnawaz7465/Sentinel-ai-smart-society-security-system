@@ -1,5 +1,5 @@
 import customtkinter as ctk
-from ui.theme import COLORS, FONTS, SIZES, initialize_theme, configure_root, page_header
+from ui.theme import COLORS, FONTS, SIZES, initialize_theme, configure_root, page_header, configure_treeview_style
 from tkinter import ttk, messagebox
 from PIL import Image
 
@@ -62,7 +62,7 @@ class ViewVisitors(ctk.CTk):
 
         ctk.CTkLabel(
             self,
-            text="👤 Visitor Management",
+            text="Visitor Management",
             font=FONTS["page_title"],
             text_color=COLORS["text"],
         ).pack(pady=15)
@@ -94,11 +94,11 @@ class ViewVisitors(ctk.CTk):
 
         ctk.CTkButton(
             top,
-            text="🔍 Search",
+            text="Search",
             command=self.search_data,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -128,11 +128,11 @@ class ViewVisitors(ctk.CTk):
 
         ctk.CTkButton(
             top,
-            text="🔄 Refresh",
+            text="Refresh",
             command=self.refresh_data,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -197,31 +197,7 @@ class ViewVisitors(ctk.CTk):
         table_frame.grid_rowconfigure(0, weight=1)
         table_frame.grid_columnconfigure(0, weight=1)
 
-        style = ttk.Style(self)
-        style.theme_use("default")
-
-        style.configure(
-            "Sentinel.Visitors.Treeview",
-            background=COLORS["surface"],
-            foreground=COLORS["text"],
-            fieldbackground=COLORS["surface"],
-            rowheight=36,
-            font=FONTS["body"],
-        )
-
-        style.configure(
-            "Sentinel.Visitors.Treeview.Heading",
-            background=COLORS["primary"],
-            foreground=COLORS["text"],
-            font=FONTS["body_bold"],
-            padding=8,
-        )
-
-        style.map(
-            "Sentinel.Visitors.Treeview",
-            background=[("selected", COLORS["primary_hover"])],
-            foreground=[("selected", COLORS["text"])],
-        )
+        configure_treeview_style(ttk.Style(self))
 
         self.tree = ttk.Treeview(
             table_frame,
@@ -295,7 +271,7 @@ class ViewVisitors(ctk.CTk):
 
         self.photo_preview = ctk.CTkLabel(
             self.details_frame,
-            text="📷 No visitor selected",
+            text="No visitor selected",
             width=90,
             height=90,
             font=FONTS["body"],
@@ -329,12 +305,12 @@ class ViewVisitors(ctk.CTk):
 
         ctk.CTkButton(
             bottom,
-            text="✏ Edit Visitor",
+            text="Edit Visitor",
             width=170,
             command=self.edit_visitor,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -360,7 +336,7 @@ class ViewVisitors(ctk.CTk):
             fg_color=COLORS["success"],
             hover_color=COLORS["staff_hover"],
             command=self.reactivate_selected_visitor,
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -368,12 +344,12 @@ class ViewVisitors(ctk.CTk):
 
         ctk.CTkButton(
             bottom,
-            text="🗑 Delete Visitor",
+            text="Delete Visitor",
             width=170,
             fg_color=COLORS["danger"],
             hover_color=COLORS["danger_hover"],
             command=self.delete_selected_visitor,
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -381,12 +357,12 @@ class ViewVisitors(ctk.CTk):
 
         ctk.CTkButton(
             bottom,
-            text="🔄 Refresh",
+            text="Refresh",
             width=170,
             command=self.refresh_data,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -644,14 +620,14 @@ class ViewVisitors(ctk.CTk):
                 print("Visitor photo preview error:", error)
 
         self.selected_photo = None
-        self.photo_preview.configure(image=None, text="📷\nNo Photo")
+        self.photo_preview.configure(image=None, text="\nNo Photo")
 
     def clear_selected_details(self):
 
         self.selected_photo = None
 
         self.photo_preview.configure(
-            image=None, text="📷 No visitor selected"
+            image=None, text="No visitor selected"
         )
 
         self.details_label.configure(
