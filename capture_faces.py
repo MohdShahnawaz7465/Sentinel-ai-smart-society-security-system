@@ -6,30 +6,27 @@ import time
 import cv2
 
 from database.face_registry_db import save_face_registry
+from database.face_recognition_scope import (
+    get_society_dataset_dir,
+    normalize_face_for_recognition,
+)
+from database.society_session import get_current_society
 
 
 # ==========================================================
-# PROJECT PATHS
-# ==========================================================
-
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATASET_DIR = os.path.join(BASE_DIR, "dataset")
-
-
-# ==========================================================
-# ARGUMENTS
+# ARGUMENTS AND SOCIETY CONTEXT
 # ==========================================================
 #
 # Usage:
-# python capture_faces.py "Resident" 52 "Rahul"
-# python capture_faces.py "Family Member" 17 "ABC"
-# python capture_faces.py "Visitor" 31 "Rahul"
+# python capture_faces.py "Resident" 52 "Rahul" [society_id]
+# python capture_faces.py "Family Member" 17 "ABC" [society_id]
+# python capture_faces.py "Visitor" 31 "Rahul" [society_id]
 # ==========================================================
 
 if len(sys.argv) < 4:
     print(
         "Usage: python capture_faces.py "
-        "<person_type> <person_id> <person_name>"
+        "<person_type> <person_id> <person_name> [society_id]"
     )
     sys.exit(1)
 
@@ -37,6 +34,12 @@ if len(sys.argv) < 4:
 person_type_input = sys.argv[1].strip()
 person_id_input = sys.argv[2].strip()
 person_name = sys.argv[3].strip()
+
+resolved_society_id = None
+if len(sys.argv) >= 5 and sys.argv[4].strip().isdigit():
+    resolved_society_id = int(sys.argv[4].strip())
+else:
+    resolved_society_id = get_current_society()
 
 
 PERSON_TYPES = {
@@ -76,13 +79,16 @@ if not person_name:
 
 
 # ==========================================================
-# DATASET PATHS
+# DATASET PATHS (SCOPED BY SOCIETY)
 # ==========================================================
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATASET_DIR = str(get_society_dataset_dir(resolved_society_id))
 
 safe_type = person_type.replace(" ", "")
 dataset_key = f"{safe_type}_{person_id}"
-dataset_relative_path = os.path.join("dataset", dataset_key)
-final_path = os.path.join(BASE_DIR, dataset_relative_path)
+final_path = os.path.join(DATASET_DIR, dataset_key)
+dataset_relative_path = os.path.relpath(final_path, BASE_DIR)
 
 capture_token = str(int(time.time() * 1000))
 temporary_path = os.path.join(
@@ -122,7 +128,8 @@ def promote_completed_dataset():
                 person_name=person_name,
                 person_type=person_type,
                 person_id=person_id,
-                dataset_path=dataset_relative_path
+                dataset_path=dataset_relative_path,
+                society_id=resolved_society_id,
             )
         except Exception:
             # Registry update failed. Restore the previous valid dataset.
@@ -141,15 +148,23 @@ def promote_completed_dataset():
 
 
 # ==========================================================
-# FACE DETECTOR
+# FACE DETECTOR (YuNet CNN with Haar Fallback)
 # ==========================================================
+
+yunet_detector = None
+try:
+    from security.sface_engine import create_yunet_detector, detect_faces_yunet, sface_available
+    if sface_available():
+        yunet_detector = create_yunet_detector(score_threshold=0.75)
+except Exception:
+    yunet_detector = None
 
 face_cascade = cv2.CascadeClassifier(
     cv2.data.haarcascades
     + "haarcascade_frontalface_default.xml"
 )
 
-if face_cascade.empty():
+if yunet_detector is None and face_cascade.empty():
     print("Error: Face detector could not be loaded.")
     remove_directory(temporary_path)
     sys.exit(1)
@@ -171,9 +186,9 @@ if not cap.isOpened():
 # CAPTURE SETTINGS
 # ==========================================================
 
-TARGET_IMAGES = 100
-CAPTURE_INTERVAL = 0.20
-MIN_FACE_DIFFERENCE = 2.0
+TARGET_IMAGES = 25
+CAPTURE_INTERVAL = 0.15
+MIN_FACE_DIFFERENCE = 1.5
 
 count = 0
 last_capture_time = 0
@@ -184,6 +199,7 @@ print("=" * 50)
 print("Person Name :", person_name)
 print("Person Type :", person_type)
 print("Person ID   :", person_id)
+print("Society ID  :", resolved_society_id or "Default/Legacy")
 print("Dataset Key :", dataset_key)
 print("Dataset Path:", dataset_relative_path)
 print("=" * 50)
@@ -208,33 +224,38 @@ try:
             cv2.COLOR_BGR2GRAY
         )
 
-        faces = face_cascade.detectMultiScale(
-            gray,
-            scaleFactor=1.1,
-            minNeighbors=4,
-            minSize=(80, 80)
-        )
+        if yunet_detector is not None:
+            faces = [
+                (fx, fy, fw, fh)
+                for fx, fy, fw, fh, _row in detect_faces_yunet(yunet_detector, frame)
+                if fw >= 60 and fh >= 60
+            ]
+        else:
+            faces = face_cascade.detectMultiScale(
+                gray,
+                scaleFactor=1.1,
+                minNeighbors=4,
+                minSize=(80, 80)
+            )
 
         cv2.putText(
             frame,
-            f"Images: {count}/{TARGET_IMAGES}",
+            f"Images: {count}/{TARGET_IMAGES} ({'YuNet AI' if yunet_detector else 'Haar'})",
             (10, 30),
             cv2.FONT_HERSHEY_SIMPLEX,
-            0.8,
+            0.75,
             (0, 255, 0),
             2
         )
 
-        if count < 25:
+        if count < 8:
             instruction = "Look STRAIGHT"
-        elif count < 50:
+        elif count < 14:
             instruction = "Turn slightly LEFT"
-        elif count < 75:
+        elif count < 20:
             instruction = "Turn slightly RIGHT"
-        elif count < 88:
-            instruction = "Look slightly UP"
         else:
-            instruction = "Look slightly DOWN"
+            instruction = "Tilt slightly UP / DOWN"
 
         cv2.putText(
             frame,
@@ -270,7 +291,8 @@ try:
         if len(faces) == 1:
             x, y, w, h = faces[0]
             face = gray[y:y + h, x:x + w]
-            face = cv2.resize(face, (200, 200))
+            # Standardize face contrast and size
+            face = normalize_face_for_recognition(face, (200, 200))
             current_time = time.time()
 
             if (
