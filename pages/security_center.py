@@ -141,7 +141,7 @@ def show_security_center(main_frame):
 
     ctk.CTkLabel(
         status_frame,
-        text="🤖 AI STATUS",
+        text="AI STATUS",
         font=SUBTITLE_FONT,
         text_color=TEXT_COLOR
     ).pack(pady=15)
@@ -230,7 +230,7 @@ def show_security_center(main_frame):
 
     status_label = ctk.CTkLabel(
         status_frame,
-        text="⚪ Waiting...",
+        text="Waiting...",
         font=SUBTITLE_FONT,
         text_color=WARNING_COLOR
     )
@@ -238,7 +238,7 @@ def show_security_center(main_frame):
 
     ctk.CTkLabel(
         status_frame,
-        text="📋 LIVE EVENTS",
+        text="LIVE EVENTS",
         font=SUBTITLE_FONT,
         text_color=TEXT_COLOR
     ).pack(pady=(10, 5))
@@ -265,7 +265,7 @@ def show_security_center(main_frame):
 
     if not camera.isOpened():
         status_label.configure(
-            text="🔴 CAMERA UNAVAILABLE",
+            text="CAMERA UNAVAILABLE",
             text_color=DANGER_COLOR
         )
         show_notification(
@@ -304,7 +304,7 @@ def update_camera():
 
         identity_verifier.reset()
         name_label.configure(text="---", text_color=TEXT_COLOR)
-        status_label.configure(text="🟠 CAMERA FRAME UNAVAILABLE", text_color=WARNING_COLOR)
+        status_label.configure(text="CAMERA FRAME UNAVAILABLE", text_color=WARNING_COLOR)
         _schedule_next_frame()
 
         return
@@ -380,7 +380,7 @@ def update_camera():
                 name_label.configure(text=person["name"], text_color=DANGER_COLOR)
 
                 status_label.configure(
-                    text="🔴 BLACKLISTED",
+                    text="BLACKLISTED",
                     text_color=DANGER_COLOR
                 )
 
@@ -423,7 +423,7 @@ def update_camera():
                 name_label.configure(text=person["name"], text_color=SUCCESS_COLOR)
 
                 status_label.configure(
-                    text="🟢 IDENTITY VERIFIED",
+                    text="IDENTITY VERIFIED",
                     text_color=SUCCESS_COLOR
                 )
 
@@ -469,7 +469,7 @@ def update_camera():
                 )
 
                 status_label.configure(
-                    text="🟢 IDENTITY VERIFIED",
+                    text="IDENTITY VERIFIED",
                     text_color=SUCCESS_COLOR
                 )
 
@@ -516,7 +516,7 @@ def update_camera():
                 name_label.configure(text=person["name"], text_color=WARNING_COLOR)
 
                 status_label.configure(
-                    text="🟠 VISITOR VERIFIED",
+                    text="VISITOR VERIFIED",
                     text_color=WARNING_COLOR
                 )
 
@@ -557,7 +557,7 @@ def update_camera():
             elif person["type"] in ("Security Staff", "Service Staff"):
                 name_label.configure(text=person["name"], text_color=SUCCESS_COLOR)
                 status_label.configure(
-                    text="🟢 STAFF IDENTITY VERIFIED",
+                    text="STAFF IDENTITY VERIFIED",
                     text_color=SUCCESS_COLOR,
                 )
                 if person.get("event_ready") and should_process(
@@ -594,13 +594,13 @@ def update_camera():
 
                 if unknown_elapsed < UNKNOWN_VERIFY_TIME:
                     status_label.configure(
-                        text="🟡 VERIFYING UNKNOWN...",
+                        text="VERIFYING UNKNOWN...",
                         text_color=WARNING_COLOR
                     )
                     continue
 
                 status_label.configure(
-                    text="🟡 UNKNOWN PERSON",
+                    text="UNKNOWN PERSON",
                     text_color=WARNING_COLOR
                 )
 
@@ -655,7 +655,7 @@ def update_camera():
         confidence_label.configure(text="---")
 
         status_label.configure(
-            text="⚪ Waiting...",
+            text="Waiting...",
             text_color=WARNING_COLOR
         )
 
