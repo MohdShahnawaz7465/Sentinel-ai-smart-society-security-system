@@ -24,13 +24,15 @@ from database.staff_work_visit_db import (
     get_complaint_work_order,
     get_work_order_history,
 )
+
+from pages.helpers.attachment_ui import attachment_available, open_attachment
 from ui.theme import COLORS, FONTS, apply_button_consistency, frame_style
 
 
 STATUS_COLORS = {
     "OPEN": COLORS["warning"],
     "ASSIGNED": COLORS["primary"],
-    "IN_PROGRESS": "#8B5CF6",
+    "IN_PROGRESS": "#4F46E5",
     "AWAITING_MANAGER_APPROVAL": "#0EA5E9",
     "RESOLVED": COLORS["success"],
     "CLOSED": COLORS["text_disabled"],
@@ -40,7 +42,7 @@ STATUS_COLORS = {
 
 PRIORITY_COLORS = {
     "LOW": "#64748B",
-    "NORMAL": "#3B82F6",
+    "NORMAL": "#4F46E5",
     "HIGH": "#F59E0B",
     "URGENT": "#EF4444",
 }
@@ -132,7 +134,7 @@ class ComplaintManagementPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             heading,
-            text="🛠 Complaint Management",
+            text="Complaint Management",
             font=FONTS["page_title"],
             text_color=COLORS["text"],
         ).pack(anchor="w")
@@ -166,11 +168,11 @@ class ComplaintManagementPage(ctk.CTkFrame):
         frame = ctk.CTkFrame(self, fg_color="transparent")
         frame.pack(fill="x", padx=18, pady=4)
 
-        self.total_label = self._stat_card(frame, "Total", "0", "#3B82F6")
+        self.total_label = self._stat_card(frame, "Total", "0", "#4F46E5")
         self.active_label = self._stat_card(frame, "Active", "0", "#F59E0B")
         self.open_label = self._stat_card(frame, "Open", "0", "#F97316")
-        self.assigned_label = self._stat_card(frame, "Assigned", "0", "#3B82F6")
-        self.progress_label = self._stat_card(frame, "In Progress", "0", "#8B5CF6")
+        self.assigned_label = self._stat_card(frame, "Assigned", "0", "#4F46E5")
+        self.progress_label = self._stat_card(frame, "In Progress", "0", "#4F46E5")
         self.approval_label = self._stat_card(
             frame, "Needs Approval", "0", "#0EA5E9"
         )
@@ -353,7 +355,7 @@ class ComplaintManagementPage(ctk.CTkFrame):
         if not rows:
             ctk.CTkLabel(
                 self.list_frame,
-                text="🛠\n\nNo complaints match the current filters.",
+                text="\n\nNo complaints match the current filters.",
                 font=("Segoe UI", 16),
                 justify="center",
             ).pack(pady=70)
@@ -400,7 +402,7 @@ class ComplaintManagementPage(ctk.CTkFrame):
         self._badge(
             heading,
             complaint[7],
-            PRIORITY_COLORS.get(complaint[7], "#3B82F6"),
+            PRIORITY_COLORS.get(complaint[7], "#4F46E5"),
         )
 
         preview = complaint[6] or "-"
@@ -432,7 +434,7 @@ class ComplaintManagementPage(ctk.CTkFrame):
             action_text, action_color, _rank = manager_action
             ctk.CTkLabel(
                 body,
-                text=f"⚡ Manager Action: {action_text}",
+                text=f"Manager Action: {action_text}",
                 justify="left",
                 anchor="w",
                 font=("Segoe UI", 12, "bold"),
@@ -444,7 +446,7 @@ class ComplaintManagementPage(ctk.CTkFrame):
             text=(manager_action[0] if manager_action else "Manage"),
             width=(165 if manager_action else 105),
             height=36,
-            fg_color=(manager_action[1] if manager_action else "#2563EB"),
+            fg_color=(manager_action[1] if manager_action else "#0F172A"),
             command=lambda cid=complaint[0]: self.open_details(cid),
         ).pack(side="right", padx=15, pady=15)
 
@@ -515,12 +517,14 @@ class ComplaintManagementPage(ctk.CTkFrame):
             wraplength=760,
         ).pack(fill="x", padx=15, pady=8)
 
-        if complaint[9] and os.path.exists(complaint[9]):
+        if complaint[9] and attachment_available(complaint[9], "complaint_attachment"):
             ctk.CTkButton(
                 scroll,
-                text="📎 Open Attachment",
+                text="Open Attachment",
                 width=180,
-                command=lambda path=complaint[9]: os.startfile(path),
+                command=lambda path=complaint[9]: open_attachment(
+                    path, "complaint_attachment", parent=window, title="Complaint Attachment"
+                ),
             ).pack(anchor="w", padx=15, pady=5)
 
         self._build_work_order_summary(scroll, complaint, window)
@@ -628,7 +632,7 @@ class ComplaintManagementPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             section,
-            text=f"🏠 Linked Flat Work Order #{work_order['id']}",
+            text=f"Linked Flat Work Order #{work_order['id']}",
             font=("Segoe UI", 18, "bold"),
         ).pack(anchor="w", padx=14, pady=(12, 4))
 
@@ -671,13 +675,18 @@ class ComplaintManagementPage(ctk.CTkFrame):
             ("📷 Before Photo", work_order.get("before_photo_path")),
             ("📷 After Photo", work_order.get("after_photo_path")),
         ):
-            if path and os.path.exists(path):
+            if path and attachment_available(path, "service_work_evidence"):
                 evidence_found = True
                 ctk.CTkButton(
                     evidence,
                     text=label,
                     width=145,
-                    command=lambda selected_path=path: os.startfile(selected_path),
+                    command=lambda selected_path=path: open_attachment(
+                        selected_path,
+                        "service_work_evidence",
+                        parent=window,
+                        title="Work evidence",
+                    ),
                 ).pack(side="left", padx=(0, 7))
 
         if not evidence_found:
