@@ -368,6 +368,58 @@ def get_record_society(table_name, record_key, database_path=None):
         return row[0] if row else None
 
 
+
+def register_society_with_manager(name, address, manager_name, username,
+                                  password_hash, society_pin, camera_pin,
+                                  email="", phone="", database_path=None):
+    """Atomically create a society, Manager account, and ownership link.
+
+    The caller must validate/hash the Manager password using the existing
+    account helper. This does not bypass the portal-isolation guard.
+    """
+    name, address = str(name or "").strip(), str(address or "").strip()
+    manager_name, username = str(manager_name or "").strip(), str(username or "").strip()
+    email, phone = str(email or "").strip(), str(phone or "").strip()
+    if not name or not manager_name:
+        raise ValueError("Society name and Manager name are required.")
+    if len(username) < 4 or any(ch.isspace() for ch in username):
+        raise ValueError("Manager username must contain at least 4 characters and no spaces.")
+    if not password_hash:
+        raise ValueError("A securely hashed Manager password is required.")
+    society_pin, camera_pin = _validate_pin(society_pin), _validate_pin(camera_pin)
+    if society_pin == camera_pin:
+        raise ValueError("Society PIN and Gate Camera PIN must be different.")
+    with closing(_connect(database_path)) as conn:
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            cols = {r[1] for r in conn.execute("PRAGMA table_info(society_admins)")}
+            if not {"id", "singleton_key", "username", "password_hash"}.issubset(cols):
+                raise RuntimeError("Manager schema is not ready for society registration.")
+            for idx in conn.execute("PRAGMA index_list(society_admins)").fetchall():
+                if idx[2] and [r[2] for r in conn.execute(f"PRAGMA index_info('{idx[1]}')")] == ["singleton_key"]:
+                    raise RuntimeError("Database upgrade required: remove the global Manager singleton constraint first.")
+            if not conn.execute("SELECT 1 FROM sentinel_societies LIMIT 1").fetchone():
+                raise RuntimeError("Run the existing society foundation migration first.")
+            code, now = "SOC-" + secrets.token_hex(6).upper(), _now_text()
+            cur = conn.execute("""INSERT INTO sentinel_societies(
+                society_code,name,address,society_pin_hash,camera_pin_hash,status,is_legacy,created_time
+                ) VALUES(?,?,?,?,?,'ACTIVE',0,?)""",
+                (code, name, address, _hash_pin(society_pin), _hash_pin(camera_pin), now))
+            sid = cur.lastrowid
+            cur = conn.execute("""INSERT INTO society_admins(
+                singleton_key,full_name,username,email,phone,password_hash,role,account_status,failed_attempts
+                ) VALUES(1,?,?,?,?,?,'SOCIETY_MANAGER','ACTIVE',0)""",
+                (manager_name, username, email or None, phone or None, password_hash))
+            mid = cur.lastrowid
+            conn.execute("INSERT INTO sentinel_society_managers(society_id,manager_id,status) VALUES(?,?,'ACTIVE')", (sid, mid))
+            conn.execute("INSERT INTO sentinel_society_records(table_name,record_key,society_id) VALUES('society_admins',?,?)", (str(mid), sid))
+            conn.commit()
+            return {"status":"CREATED", "society":{"id":sid,"society_code":code,"name":name,"address":address,"status":"ACTIVE","is_legacy":0,"created_time":now}, "manager_id":mid}
+        except Exception:
+            conn.rollback()
+            raise
+
+
 def main():
     result = initialize_societies()
     print("SENTINEL MULTI-SOCIETY FOUNDATION")
