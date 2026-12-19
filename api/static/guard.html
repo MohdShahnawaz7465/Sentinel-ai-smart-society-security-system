@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sentinel AI — Gate Guard Portal</title>
+  <link rel="icon" type="image/png" href="/api/logo" />
+  <style>
+    :root {
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --surface-alt: #F1F5F9;
+      --border: #E2E8F0;
+      --text: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --primary: #0F172A;
+      --primary-hover: #1E293B;
+      --success: #059669;
+      --success-bg: #ECFDF5;
+      --danger: #DC2626;
+      --danger-bg: #FEF2F2;
+      --warning: #D97706;
+      --warning-bg: #FFFBEB;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+
+    .container { width: 100%; max-width: 560px; margin: 0 auto; padding: 20px 16px 40px; flex: 1; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04); }
+
+    .brand-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; color: var(--text); }
+    .pill { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--surface-alt); border: 1px solid var(--border); color: var(--success); letter-spacing: 0.4px; }
+
+    h1 { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+    .subtitle { font-size: 13px; color: var(--text-secondary); margin-bottom: 18px; }
+
+    label { display: block; font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin: 12px 0 6px; }
+    input, select {
+      width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px;
+      background: var(--surface); color: var(--text); font-size: 14px; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--primary); }
+
+    .btn {
+      width: 100%; height: 44px; border: none; border-radius: 10px; font-size: 14px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-primary { background: var(--primary); color: #FFFFFF; margin-top: 14px; }
+    .btn-success { background: var(--success); color: #FFFFFF; margin-top: 12px; }
+    .btn-outline { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+    .btn-sm { height: 36px; font-size: 13px; padding: 0 14px; width: auto; }
+
+    .error-msg { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: var(--danger-bg); color: var(--danger); font-size: 13px; display: none; }
+
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 16px; position: sticky; top: 0; z-index: 20; }
+    .topbar-inner { max-width: 560px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; }
+    .user-meta { font-size: 12px; color: var(--text-secondary); }
+    .user-name { font-size: 15px; font-weight: 700; color: var(--text); }
+
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; background: var(--surface); padding: 6px; border: 1px solid var(--border); border-radius: 12px; }
+    .tab-btn { height: 36px; border: none; border-radius: 8px; background: transparent; color: var(--text-secondary); font-size: 13px; font-weight: 600; cursor: pointer; }
+    .tab-btn.active { background: var(--primary); color: #FFFFFF; }
+
+    .list { display: flex; flex-direction: column; gap: 12px; }
+    .item-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+    .item-title { font-size: 15px; font-weight: 700; }
+    .item-sub { font-size: 13px; color: var(--text-secondary); line-height: 1.45; }
+    .badge { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+    .badge-ok { background: var(--success-bg); color: var(--success); }
+    .badge-bad { background: var(--danger-bg); color: var(--danger); }
+    .badge-warn { background: var(--warning-bg); color: var(--warning); }
+    .badge-neutral { background: var(--surface-alt); color: var(--text-secondary); }
+    .empty { text-align: center; padding: 36px 16px; color: var(--text-muted); font-size: 14px; background: var(--surface); border: 1px dashed var(--border); border-radius: 12px; }
+  </style>
+</head>
+<body>
+  <div id="login-view" class="container" style="display:flex; flex-direction:column; justify-content:center;">
+    <div class="card">
+      <div class="brand-row">
+        <div class="brand"><img src="/api/logo" alt="Sentinel AI" style="width:28px;height:28px;border-radius:7px;" onerror="this.style.display='none'" /> SENTINEL AI</div>
+        <span class="pill">GATE GUARD</span>
+      </div>
+      <h1>Security Gate Portal</h1>
+      <p class="subtitle">Verify Guest QR passes, admit approved visitors, and monitor live SOS alerts.</p>
+
+      <label for="society-select">Active Society</label>
+      <select id="society-select"><option value="">Loading societies...</option></select>
+
+      <label for="society-pin">Society PIN (6 Digits)</label>
+      <input id="society-pin" type="password" inputmode="numeric" placeholder="••••••" />
+
+      <label for="login-id">Guard Username or Phone</label>
+      <input id="login-id" type="text" placeholder="e.g. gate_guard1" />
+
+      <label for="login-pass">Password</label>
+      <input id="login-pass" type="password" placeholder="••••••••" />
+
+      <div id="login-error" class="error-msg"></div>
+      <button id="login-btn" class="btn btn-primary" onclick="handleLogin()">Sign In to Gate Tablet</button>
+    </div>
+  </div>
+
+  <div id="portal-view" style="display:none;">
+    <div class="topbar">
+      <div class="topbar-inner">
+        <div>
+          <div id="header-name" class="user-name">Guard</div>
+          <div id="header-meta" class="user-meta">Gate Security</div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-outline btn-sm" onclick="refreshCurrentTab()">↻ Refresh</button>
+          <button class="btn btn-outline btn-sm" onclick="logout()">Sign Out</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="tabs">
+        <button id="tab-qr" class="tab-btn active" onclick="switchTab('qr')">Verify QR</button>
+        <button id="tab-sos" class="tab-btn" onclick="switchTab('sos')">Active SOS</button>
+        <button id="tab-logs" class="tab-btn" onclick="switchTab('logs')">Gate Logs</button>
+      </div>
+      <div id="tab-content" class="list"></div>
+    </div>
+  </div>
+
+  <script>
+    let guardToken = localStorage.getItem("sentinel_guard_token") || "";
+    let activeTab = "qr";
+
+    async function apiFetch(path, options = {}) {
+      const headers = Object.assign({ "Content-Type": "application/json" }, options.headers || {});
+      if (guardToken) headers["Authorization"] = "Bearer " + guardToken;
+      const res = await fetch(path, Object.assign({}, options, { headers }));
+      if (res.status === 401 && guardToken) {
+        logout();
+        throw new Error("Session expired");
+      }
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || "Request failed");
+      }
+      return res;
+    }
+
+    async function loadSocieties() {
+      const res = await fetch("/api/societies");
+      const data = await res.json();
+      const sel = document.getElementById("society-select");
+      sel.innerHTML = data.societies.length
+        ? data.societies.map(s => `<option value="${s.id}">${s.name} (${s.society_code})</option>`).join("")
+        : '<option value="">No active society found</option>';
+    }
+
+    async function handleLogin() {
+      const errBox = document.getElementById("login-error");
+      errBox.style.display = "none";
+      const society_id = Number(document.getElementById("society-select").value);
+      const society_pin = document.getElementById("society-pin").value.trim();
+      const login_id = document.getElementById("login-id").value.trim();
+      const password = document.getElementById("login-pass").value;
+
+      try {
+        const res = await apiFetch("/api/guard/login", {
+          method: "POST",
+          body: JSON.stringify({ society_id, society_pin, login_id, password })
+        });
+        const data = await res.json();
+        guardToken = data.token;
+        localStorage.setItem("sentinel_guard_token", guardToken);
+        enterPortal(data.guard, data.society);
+      } catch (e) {
+        errBox.textContent = e.message;
+        errBox.style.display = "block";
+      }
+    }
+
+    function enterPortal(guard, society) {
+      document.getElementById("login-view").style.display = "none";
+      document.getElementById("portal-view").style.display = "block";
+      document.getElementById("header-name").textContent = guard.name;
+      document.getElementById("header-meta").textContent = `${guard.role || "Security"} • ${society.name || "Sentinel AI"}`;
+      switchTab("qr");
+    }
+
+    function logout() {
+      stopCameraScanner();
+      guardToken = "";
+      localStorage.removeItem("sentinel_guard_token");
+      document.getElementById("portal-view").style.display = "none";
+      document.getElementById("login-view").style.display = "flex";
+    }
+
+    function switchTab(tab) {
+      if (tab !== "qr") stopCameraScanner();
+      activeTab = tab;
+      ["qr", "sos", "logs"].forEach(t => document.getElementById("tab-" + t).classList.toggle("active", t === tab));
+      refreshCurrentTab();
+    }
+
+    let camStream = null;
+    let camTimer = null;
+    let camBusy = false;
+
+    async function refreshCurrentTab() {
+      const box = document.getElementById("tab-content");
+      if (activeTab === "qr") {
+        stopCameraScanner();
+        box.innerHTML = `
+          <div class="item-card">
+            <div class="item-title" style="margin-bottom:4px;">Verify Guest Pass / Visitor ID</div>
+            <div class="item-sub" style="margin-bottom:10px;">Scan QR with camera or enter payload (e.g. GUEST|47).</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;">
+              <button class="btn btn-outline" id="start-cam-btn" onclick="startCameraScanner()">Live Camera Scan</button>
+              <label class="btn btn-outline" style="margin:0; cursor:pointer; text-transform:none; letter-spacing:0; color:var(--text);">
+                Photo QR Scan
+                <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleQrFile(event)" />
+              </label>
+            </div>
+            <div id="cam-wrap" style="display:none; margin-bottom:12px;">
+              <video id="qr-video" autoplay playsinline muted style="width:100%; border-radius:10px; border:1px solid var(--border); background:#0F172A; max-height:260px; object-fit:cover;"></video>
+              <div id="cam-status" class="item-sub" style="margin-top:6px;">Point camera at Guest QR...</div>
+              <button class="btn btn-outline" style="margin-top:8px;" onclick="stopCameraScanner()">Stop Camera</button>
+            </div>
+            <label for="qr-input">QR Payload or Visitor ID</label>
+            <input id="qr-input" type="text" placeholder="GUEST|47 or 47" />
+            <button class="btn btn-primary" onclick="verifyQr()">Verify Pass &amp; Approval</button>
+          </div>
+          <div id="qr-result"></div>`;
+        return;
+      }
+      box.innerHTML = '<div class="empty">Loading...</div>';
+      try {
+        if (activeTab === "sos") await renderSos(box);
+        else await renderLogs(box);
+      } catch (e) {
+        box.innerHTML = `<div class="empty">${e.message}</div>`;
+      }
+    }
+
+    async function startCameraScanner() {
+      const wrap = document.getElementById("cam-wrap");
+      const video = document.getElementById("qr-video");
+      const statusEl = document.getElementById("cam-status");
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert("Live camera requires HTTPS or localhost. Use 'Photo QR Scan' on HTTP Wi-Fi.");
+        return;
+      }
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        video.srcObject = camStream;
+        wrap.style.display = "block";
+        const detector = ("BarcodeDetector" in window) ? new BarcodeDetector({ formats: ["qr_code"] }) : null;
+        const canvas = document.createElement("canvas");
+        camTimer = setInterval(async () => {
+          if (camBusy || !video.videoWidth) return;
+          camBusy = true;
+          try {
+            if (detector) {
+              const codes = await detector.detect(video);
+              if (codes.length && codes[0].rawValue) {
+                onQrDetected(codes[0].rawValue);
+                return;
+              }
+            } else {
+              canvas.width = video.videoWidth;
+              canvas.height = video.videoHeight;
+              canvas.getContext("2d").drawImage(video, 0, 0);
+              const b64 = canvas.toDataURL("image/jpeg", 0.75);
+              const res = await apiFetch("/api/guard/qr/decode-frame", {
+                method: "POST",
+                body: JSON.stringify({ image_base64: b64 })
+              });
+              const data = await res.json();
+              if (data.detected && data.qr_data) {
+                onQrDetected(data.qr_data);
+                return;
+              }
+            }
+          } catch (err) {
+            if (statusEl) statusEl.textContent = "Scanning...";
+          } finally {
+            camBusy = false;
+          }
+        }, 700);
+      } catch (e) {
+        alert("Camera unavailable (" + e.message + "). Try 'Photo QR Scan' instead.");
+      }
+    }
+
+    function stopCameraScanner() {
+      if (camTimer) { clearInterval(camTimer); camTimer = null; }
+      if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+      camBusy = false;
+      const wrap = document.getElementById("cam-wrap");
+      if (wrap) wrap.style.display = "none";
+    }
+
+    function onQrDetected(qrText) {
+      stopCameraScanner();
+      const input = document.getElementById("qr-input");
+      if (input) {
+        input.value = qrText;
+        verifyQr();
+      }
+    }
+
+    async function handleQrFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const res = await apiFetch("/api/guard/qr/decode-frame", {
+            method: "POST",
+            body: JSON.stringify({ image_base64: reader.result })
+          });
+          const data = await res.json();
+          if (data.detected && data.qr_data) {
+            onQrDetected(data.qr_data);
+          } else {
+            alert("No valid QR code found in that image. Try again closer.");
+          }
+        } catch (e) {
+          alert("QR decode failed: " + e.message);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function verifyQr() {
+      const qr_data = document.getElementById("qr-input").value.trim();
+      const resBox = document.getElementById("qr-result");
+      if (!qr_data) return;
+      try {
+        const res = await apiFetch("/api/guard/qr/verify", {
+          method: "POST",
+          body: JSON.stringify({ qr_data })
+        });
+        const v = await res.json();
+        const badgeCls = v.blacklisted ? "badge-bad" : (v.can_admit ? "badge-ok" : "badge-warn");
+        const badgeTxt = v.blacklisted ? "BLACKLISTED" : v.approval_status;
+        resBox.innerHTML = `
+          <div class="item-card">
+            <div class="item-top">
+              <div>
+                <div class="item-title">${escapeHtml(v.name)} (#${v.visitor_id})</div>
+                <div class="item-sub">${escapeHtml(v.visitor_type)} • Visiting Flat ${escapeHtml(v.visiting_flat)}</div>
+              </div>
+              <span class="badge ${badgeCls}">${escapeHtml(badgeTxt)}</span>
+            </div>
+            <div class="item-sub">
+              Phone: ${escapeHtml(v.phone || "—")}<br/>
+              Pass Status: <strong>${escapeHtml(v.pass_status)}</strong>
+              ${v.blacklisted ? `<br/><span style="color:var(--danger);">Blocked: ${escapeHtml(v.blacklist_reason)}</span>` : ""}
+            </div>
+            ${v.can_admit ? `<button class="btn btn-success" onclick="admitVisitor(${v.visitor_id})">✓ Admit Visitor Entry</button>` : ""}
+          </div>`;
+      } catch (e) {
+        resBox.innerHTML = `<div class="empty" style="color:var(--danger);">${escapeHtml(e.message)}</div>`;
+      }
+    }
+
+    async function admitVisitor(visitor_id) {
+      try {
+        const res = await apiFetch("/api/guard/qr/admit", {
+          method: "POST",
+          body: JSON.stringify({ visitor_id })
+        });
+        const data = await res.json();
+        alert("Entry Allowed: " + (data.detail || "Visitor admitted."));
+        verifyQr();
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function renderSos(box) {
+      const res = await apiFetch("/api/guard/sos");
+      const { sos } = await res.json();
+      if (!sos.length) {
+        box.innerHTML = '<div class="empty">No active Emergency SOS alerts.</div>';
+        return;
+      }
+      box.innerHTML = sos.map(s => `
+        <div class="item-card" style="border-color:#FECACA;">
+          <div class="item-top">
+            <div class="item-title" style="color:var(--danger);">${escapeHtml(s.emergency_type)} — ${escapeHtml(s.reporter_name)}</div>
+            <span class="badge badge-bad">${escapeHtml(s.priority)}</span>
+          </div>
+          <div class="item-sub">
+            Location: ${escapeHtml(s.location)}<br/>
+            ${escapeHtml(s.description)}<br/>
+            Status: ${escapeHtml(s.status)} • ${escapeHtml(s.created_time)}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function renderLogs(box) {
+      const res = await apiFetch("/api/guard/logs");
+      const { logs } = await res.json();
+      if (!logs.length) {
+        box.innerHTML = '<div class="empty">No recent gate logs found.</div>';
+        return;
+      }
+      box.innerHTML = logs.map(l => `
+        <div class="item-card">
+          <div class="item-top">
+            <div class="item-title">${escapeHtml(l.visitor_name)}</div>
+            <span class="badge ${l.status === 'IN' ? 'badge-ok' : 'badge-neutral'}">${escapeHtml(l.status)}</span>
+          </div>
+          <div class="item-sub">
+            ${escapeHtml(l.visitor_type)} • Flat ${escapeHtml(l.flat_number)}<br/>
+            In: ${escapeHtml(l.entry_time || "—")}${l.exit_time ? " • Out: " + escapeHtml(l.exit_time) : ""}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+    }
+
+    (async function init() {
+      await loadSocieties();
+      if (guardToken) {
+        try {
+          const res = await apiFetch("/api/guard/me");
+          const data = await res.json();
+          enterPortal(data.guard, data.society);
+        } catch {
+          logout();
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
