@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest.mock import patch, Mock
 from database import society_db as registry
 from database import society_session as session
-from database import visit_request_scope as scope
+scope = importlib.import_module('database.visit_request_scope')
 
 ROOT=Path(__file__).resolve().parents[1]
 stub=types.ModuleType('database.create_database')
