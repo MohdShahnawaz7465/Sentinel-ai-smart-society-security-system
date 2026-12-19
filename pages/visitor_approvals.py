@@ -29,7 +29,7 @@ class VisitorApprovals(ctk.CTkFrame):
 
         title = ctk.CTkLabel(
             self,
-            text="🚪 Visitor Request Monitor",
+            text="Visitor Request Monitor",
             font=FONTS["page_title"],
             text_color=COLORS["text"],
         )
@@ -72,12 +72,12 @@ class VisitorApprovals(ctk.CTkFrame):
 
         ctk.CTkButton(
             controls,
-            text="🔍 Search",
+            text="Search",
             width=100,
             command=self.apply_filters,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -85,12 +85,12 @@ class VisitorApprovals(ctk.CTkFrame):
 
         ctk.CTkButton(
             controls,
-            text="🔄 Refresh",
+            text="Refresh",
             width=100,
             command=self.refresh_requests,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -434,7 +434,7 @@ class VisitorApprovals(ctk.CTkFrame):
 
         photo_label = ctk.CTkLabel(
             card,
-            text="📷\nNo Photo",
+            text="\nNo Photo",
             width=100,
             height=100,
             font=FONTS["body"],
