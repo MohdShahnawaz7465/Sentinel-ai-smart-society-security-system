@@ -16,7 +16,7 @@ from ui.theme import COLORS, FONTS, apply_button_consistency, frame_style
 
 
 CARD_DEFINITIONS = (
-    ("ACTIVE_RESIDENTS", "🏠 Active Residents", "#3B82F6"),
+    ("ACTIVE_RESIDENTS", "🏠 Active Residents", "#4F46E5"),
     ("TOTAL_ENTRIES", "🚪 Total Entries", "#22C55E"),
     ("SECURITY_ALERTS", "🚨 Security Events", "#EF4444"),
     ("COMPLAINTS_RAISED", "🛠 Complaints", "#F59E0B"),
@@ -70,7 +70,7 @@ class ManagerReportsPage(ctk.CTkFrame):
     def _show_access_denied(self):
         ctk.CTkLabel(
             self,
-            text="🔒 Manager Access Required",
+            text="Manager Access Required",
             font=("Segoe UI", 27, "bold"),
         ).pack(pady=(100, 12))
         ctk.CTkLabel(
@@ -95,7 +95,7 @@ class ManagerReportsPage(ctk.CTkFrame):
         title_box.pack(side="left", fill="x", expand=True)
         ctk.CTkLabel(
             title_box,
-            text="📊 Reports & Analytics",
+            text="Reports & Analytics",
             font=("Segoe UI", 28, "bold"),
         ).pack(anchor="w")
         ctk.CTkLabel(
@@ -197,13 +197,13 @@ class ManagerReportsPage(ctk.CTkFrame):
         right = ctk.CTkFrame(body, **frame_style("card"))
         right.pack(side="right", fill="both", expand=True, padx=(6, 0))
 
-        ctk.CTkLabel(left, text="📅 Daily Entry Summary", font=("Segoe UI", 19, "bold")).pack(
+        ctk.CTkLabel(left, text="Daily Entry Summary", font=("Segoe UI", 19, "bold")).pack(
             anchor="w", padx=16, pady=(14, 8)
         )
         self.daily_scroll = ctk.CTkScrollableFrame(left, fg_color="transparent")
         self.daily_scroll.pack(fill="both", expand=True, padx=10, pady=(0, 10))
 
-        ctk.CTkLabel(right, text="🕘 Recent Cross-Module Activity", font=("Segoe UI", 19, "bold")).pack(
+        ctk.CTkLabel(right, text="Recent Cross-Module Activity", font=("Segoe UI", 19, "bold")).pack(
             anchor="w", padx=16, pady=(14, 8)
         )
         self.activity_scroll = ctk.CTkScrollableFrame(right, fg_color="transparent")
