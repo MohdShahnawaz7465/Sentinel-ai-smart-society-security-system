@@ -77,7 +77,7 @@ class RegisterFamilyMembers(ctk.CTkToplevel):
 
         ctk.CTkLabel(
             self,
-            text="👨‍👩‍👧‍👦 Register Family Members",
+            text="Register Family Members",
             font=FONTS["page_title"],
             text_color=COLORS["text"],
         ).pack(
@@ -155,14 +155,14 @@ class RegisterFamilyMembers(ctk.CTkToplevel):
 
         self.save_button = ctk.CTkButton(
             button_frame,
-            text="💾 Save Family Members",
+            text="Save Family Members",
             width=280,
             height=50,
             font=FONTS["button"],
             command=self.save_members,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             corner_radius=10,
         )
 
@@ -395,12 +395,12 @@ class RegisterFamilyMembers(ctk.CTkToplevel):
 
             photo_button = ctk.CTkButton(
                 member_frame,
-                text="📷 Select Photo *",
+                text="Select Photo *",
                 width=200,
                 height=SIZES["button_height"],
                 fg_color=COLORS["primary"],
                 hover_color=COLORS["primary_hover"],
-                text_color=COLORS["text"],
+                text_color="#FFFFFF",
                 font=FONTS["button"],
                 corner_radius=10,
             )
@@ -463,7 +463,7 @@ class RegisterFamilyMembers(ctk.CTkToplevel):
         )
 
         form["photo_button"].configure(
-            text="✅ Change Photo"
+            text="Change Photo"
         )
 
     # ==================================================
@@ -835,7 +835,7 @@ class RegisterFamilyMembers(ctk.CTkToplevel):
 
                 self.save_button.configure(
                     state="normal",
-                    text="💾 Save Family Members"
+                    text="Save Family Members"
                 )
 
                 self.is_saving = False
@@ -858,7 +858,7 @@ class RegisterFamilyMembers(ctk.CTkToplevel):
 
                 self.save_button.configure(
                     state="normal",
-                    text="💾 Save Family Members"
+                    text="Save Family Members"
                 )
 
                 self.is_saving = False
@@ -889,7 +889,7 @@ class RegisterFamilyMembers(ctk.CTkToplevel):
 
                 self.save_button.configure(
                     state="normal",
-                    text="💾 Save Family Members"
+                    text="Save Family Members"
                 )
 
                 self.is_saving = False
@@ -931,7 +931,7 @@ class RegisterFamilyMembers(ctk.CTkToplevel):
 
             self.save_button.configure(
                 state="normal",
-                text="💾 Save Family Members"
+                text="Save Family Members"
             )
 
             self.is_saving = False
