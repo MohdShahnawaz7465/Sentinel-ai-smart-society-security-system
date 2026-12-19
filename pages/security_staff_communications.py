@@ -307,7 +307,7 @@ class SecurityStaffCommunications(ctk.CTkFrame):
             command=self.refresh_all,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -338,7 +338,7 @@ class SecurityStaffCommunications(ctk.CTkFrame):
         ).pack(side="left")
         ctk.CTkButton(
             bar,
-            text="✓ Mark All Read",
+            text="Mark All Read",
             width=145,
             fg_color=GREEN,
             command=self.mark_all_read,
@@ -495,7 +495,7 @@ class SecurityStaffCommunications(ctk.CTkFrame):
         if not is_read:
             ctk.CTkButton(
                 frame,
-                text="✓ Mark Read",
+                text="Mark Read",
                 width=110,
                 fg_color=GREEN,
                 command=lambda: self.mark_one_read(item_id, title),
