@@ -19,6 +19,7 @@ from database.emergency_sos_db import (
     get_reporter_emergency_sos,
 )
 from database.resident_activity_db import safe_log_resident_activity
+from database.attachment_scope import remove_society_attachment, store_society_attachment
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -116,7 +117,7 @@ class ResidentEmergencySOSPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             left,
-            text="🚨 Emergency & SOS",
+            text="Emergency & SOS",
             font=FONTS["page_title"],
             text_color=COLORS["danger"],
         ).pack(anchor="w")
@@ -137,14 +138,14 @@ class ResidentEmergencySOSPage(ctk.CTkFrame):
         actions.pack(side="right", padx=20, pady=12)
         ctk.CTkButton(
             actions,
-            text="🚨 RAISE SOS",
+            text="RAISE SOS",
             width=180,
             height=52,
             fg_color=COLORS["danger"],
             hover_color=COLORS["danger_dark"],
             font=FONTS["button"],
             command=self.open_sos_form,
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             corner_radius=10,
         ).pack(pady=(0, 7))
         ctk.CTkButton(
@@ -154,7 +155,7 @@ class ResidentEmergencySOSPage(ctk.CTkFrame):
             command=self.go_back,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -203,7 +204,7 @@ class ResidentEmergencySOSPage(ctk.CTkFrame):
             title_row, text="↻ Refresh", width=105, command=self.refresh,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -332,7 +333,7 @@ class ResidentEmergencySOSPage(ctk.CTkFrame):
             command=lambda item=request: self.show_details(item),
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -364,7 +365,7 @@ class ResidentEmergencySOSPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             window,
-            text="🚨 Raise Emergency SOS",
+            text="Raise Emergency SOS",
             font=FONTS["page_title"],
             text_color=COLORS["danger"],
         ).pack(pady=(20, 4))
@@ -452,7 +453,7 @@ class ResidentEmergencySOSPage(ctk.CTkFrame):
             attachment_row, text="Browse", width=90, command=browse,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -472,12 +473,12 @@ class ResidentEmergencySOSPage(ctk.CTkFrame):
 
         submit_button = ctk.CTkButton(
             form,
-            text="🚨 Confirm and Raise SOS",
+            text="Confirm and Raise SOS",
             height=48,
             fg_color=COLORS["danger"],
             hover_color=COLORS["danger_dark"],
             font=FONTS["button"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             corner_radius=10,
         )
         submit_button.pack(fill="x", padx=10, pady=(4, 18))
@@ -539,13 +540,13 @@ class ResidentEmergencySOSPage(ctk.CTkFrame):
                 window.destroy()
                 self.refresh()
             except Exception as error:
-                if copied_attachment and os.path.exists(copied_attachment):
+                if copied_attachment:
                     try:
-                        os.remove(copied_attachment)
-                    except OSError:
+                        remove_society_attachment(copied_attachment, "resident_sos_attachment")
+                    except Exception:
                         pass
                 messagebox.showerror("SOS Failed", str(error), parent=window)
-                submit_button.configure(state="normal", text="🚨 Confirm and Raise SOS")
+                submit_button.configure(state="normal", text="Confirm and Raise SOS")
 
         submit_button.configure(command=submit)
 
@@ -571,18 +572,13 @@ class ResidentEmergencySOSPage(ctk.CTkFrame):
         return entry
 
     def _copy_attachment(self, source):
-        path = Path(source)
-        if not path.is_file():
-            raise ValueError("Selected emergency photo was not found.")
-        if path.suffix.lower() not in (".jpg", ".jpeg", ".png"):
-            raise ValueError("Emergency attachment must be a JPG or PNG image.")
-        SOS_ATTACHMENT_DIR.mkdir(parents=True, exist_ok=True)
-        destination = SOS_ATTACHMENT_DIR / (
-            f"resident_{self.resident_id}_{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}"
-            f"{path.suffix.lower()}"
+        return store_society_attachment(
+            source,
+            "resident_sos_attachment",
+            prefix=f"resident_{self.resident_id}",
+            allowed_extensions=(".jpg", ".jpeg", ".png"),
+            max_bytes=10 * 1024 * 1024,
         )
-        shutil.copy2(path, destination)
-        return os.path.relpath(destination, PROJECT_ROOT)
 
     def cancel_sos(self, request):
         reason = simpledialog.askstring(
@@ -633,7 +629,7 @@ class ResidentEmergencySOSPage(ctk.CTkFrame):
         body.pack(fill="both", expand=True, padx=18, pady=18)
         ctk.CTkLabel(
             body,
-            text=f"🚨 {request['request_number']}",
+            text=f"{request['request_number']}",
             font=FONTS["page_title"],
             text_color=STATUS_COLORS.get(request["status"]),
         ).pack(pady=(5, 3))
@@ -690,7 +686,7 @@ class ResidentEmergencySOSPage(ctk.CTkFrame):
         ctk.CTkButton(body, text="Close", command=window.destroy,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
