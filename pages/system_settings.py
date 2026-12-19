@@ -13,12 +13,15 @@ import customtkinter as ctk
 from database.society_admin_account_db import log_admin_activity
 from database.system_settings_db import (
     BACKUP_DIRECTORY,
+    require_settings_manager,
+    get_society_backup_directory,
     create_database_backup,
     export_society_data,
     get_backup_history,
     get_system_settings,
     update_system_settings,
 )
+from database.society_session import get_current_society
 from ui.theme import COLORS, FONTS, apply_button_consistency, frame_style
 
 
@@ -74,6 +77,7 @@ class SystemSettingsPage(ctk.CTkFrame):
     def __init__(self, parent, admin_session=None, back_callback=None):
         super().__init__(parent, fg_color="transparent")
         self.admin_session = admin_session
+        self.settings_society_id = get_current_society()
         self.manager_id, self.manager_name = _manager_identity(admin_session)
         self.back_callback = back_callback
         self.entries = {}
@@ -93,7 +97,7 @@ class SystemSettingsPage(ctk.CTkFrame):
         apply_button_consistency(self)
 
     def _access_denied(self):
-        ctk.CTkLabel(self, text="🔒 Manager Access Required", font=("Segoe UI", 28, "bold")).pack(pady=(100, 10))
+        ctk.CTkLabel(self, text="Manager Access Required", font=("Segoe UI", 28, "bold")).pack(pady=(100, 10))
         ctk.CTkLabel(self, text="Only the Society Manager can change system settings or create backups.").pack()
 
     def _build_header(self):
@@ -103,7 +107,7 @@ class SystemSettingsPage(ctk.CTkFrame):
             ctk.CTkButton(header, text="← Back", width=90, command=self.back_callback).pack(side="left", padx=(0, 12))
         title_box = ctk.CTkFrame(header, fg_color="transparent")
         title_box.pack(side="left", fill="x", expand=True)
-        ctk.CTkLabel(title_box, text="⚙ System Settings & Backup", font=("Segoe UI", 28, "bold")).pack(anchor="w")
+        ctk.CTkLabel(title_box, text="System Settings & Backup", font=("Segoe UI", 28, "bold")).pack(anchor="w")
         ctk.CTkLabel(
             title_box,
             text="Configure Sentinel AI and create verified, non-destructive backups",
@@ -138,17 +142,17 @@ class SystemSettingsPage(ctk.CTkFrame):
         ctk.CTkOptionMenu(approval_box, values=["YES", "NO"], variable=self.approval_var, width=100).pack(side="left", padx=12)
         ctk.CTkButton(
             frame,
-            text="💾 Save System Settings",
+            text="Save System Settings",
             height=42,
-            fg_color="#2563EB",
-            hover_color="#1D4ED8",
+            fg_color="#0F172A",
+            hover_color="#1E293B",
             command=self.save_settings,
         ).pack(anchor="e", padx=22, pady=(0, 18))
 
     def _build_backup_section(self):
         frame = self._section(
             "🛡 Database Protection",
-            "SQLite backup creates a consistent copy while the application database remains available.",
+            "Verified backups: full database for sole legacy use; society-only operational snapshots for multiple societies.",
         )
         actions = ctk.CTkFrame(frame, fg_color="transparent")
         actions.pack(fill="x", padx=18, pady=(0, 18))
@@ -164,8 +168,8 @@ class SystemSettingsPage(ctk.CTkFrame):
             actions,
             text="Export Society Data (ZIP/CSV)",
             height=42,
-            fg_color="#7C3AED",
-            hover_color="#6D28D9",
+            fg_color="#0F172A",
+            hover_color="#1E293B",
             command=self.export_data,
         ).pack(side="left", padx=8)
         ctk.CTkButton(
@@ -174,7 +178,7 @@ class SystemSettingsPage(ctk.CTkFrame):
             height=42,
             fg_color="#475569",
             hover_color="#334155",
-            command=lambda: _open_folder(BACKUP_DIRECTORY),
+            command=self.open_backup_folder,
         ).pack(side="right")
         self.backup_status = ctk.CTkLabel(frame, text="", text_color="#5EEAD4", wraplength=900, justify="left")
         self.backup_status.pack(anchor="w", padx=18, pady=(0, 16))
@@ -184,8 +188,21 @@ class SystemSettingsPage(ctk.CTkFrame):
         self.history_container = ctk.CTkFrame(frame, fg_color="transparent")
         self.history_container.pack(fill="x", padx=14, pady=(0, 16))
 
+    def _require_access(self):
+        if self.settings_society_id is None or self.settings_society_id!=get_current_society():
+            raise PermissionError('Reopen Settings from the selected society Manager portal.')
+        return require_settings_manager(self.manager_id)
+
+    def open_backup_folder(self):
+        try:
+            self._require_access()
+            _open_folder(get_society_backup_directory(self.manager_id))
+        except Exception as error:
+            messagebox.showerror('Open Folder Failed',str(error))
+
     def refresh_page(self):
         try:
+            self._require_access()
             settings = get_system_settings()
             for key, entry in self.entries.items():
                 entry.delete(0, "end")
@@ -193,12 +210,15 @@ class SystemSettingsPage(ctk.CTkFrame):
             self.approval_var.set(settings.get("visitor_approval_required", {}).get("value", "YES").upper())
             self._refresh_history()
         except Exception as error:
+            for entry in self.entries.values():entry.delete(0,"end")
+            for widget in self.history_container.winfo_children():widget.destroy()
             messagebox.showerror("Settings Error", str(error))
 
     def save_settings(self):
         values = {key: entry.get().strip() for key, entry in self.entries.items()}
         values["visitor_approval_required"] = self.approval_var.get()
         try:
+            self._require_access()
             updated = update_system_settings(values, self.manager_id, self.manager_name)
             self._audit("SYSTEM_SETTINGS_UPDATED", f"Updated {updated} system settings")
             messagebox.showinfo("Settings Saved", f"{updated} system settings were saved successfully.")
@@ -209,14 +229,15 @@ class SystemSettingsPage(ctk.CTkFrame):
     def create_backup(self):
         if not messagebox.askyesno(
             "Create Database Backup",
-            "Create a verified copy of society.db now?\n\nThe live database will not be changed.",
+            "Create a verified backup now?\n\nSole legacy society: full database backup.\nMultiple societies: operational data snapshot for this society only; account secrets and attachments are not included.",
         ):
             return
         try:
+            self._require_access()
             result = create_database_backup(self.manager_id, self.manager_name)
             self._audit("DATABASE_BACKUP_CREATED", f"Created {result['backup_name']}", "DATABASE_BACKUP", result["id"])
             self.backup_status.configure(
-                text=(f"Backup completed: {result['backup_name']}\n"
+                text=(f"Backup completed ({result['backup_kind']}): {result['backup_name']}\n"
                       f"Size: {_human_size(result['file_size'])}  |  Integrity: {result['integrity']}  |  "
                       f"SHA-256: {result['checksum_sha256'][:16]}…")
             )
@@ -237,6 +258,7 @@ class SystemSettingsPage(ctk.CTkFrame):
         if not path:
             return
         try:
+            self._require_access()
             result = export_society_data(self.manager_id, self.manager_name, path)
             self._audit("SOCIETY_DATA_EXPORTED", f"Exported {len(result['tables'])} tables to {Path(path).name}", "DATA_EXPORT")
             messagebox.showinfo(
@@ -251,6 +273,7 @@ class SystemSettingsPage(ctk.CTkFrame):
     def _refresh_history(self):
         for widget in self.history_container.winfo_children():
             widget.destroy()
+        self._require_access()
         history = get_backup_history(20)
         if not history:
             ctk.CTkLabel(self.history_container, text="No database backups have been created yet.").pack(pady=20)
