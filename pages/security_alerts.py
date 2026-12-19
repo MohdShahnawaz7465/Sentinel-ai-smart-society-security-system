@@ -67,7 +67,7 @@ class SecurityAlerts(ctk.CTkFrame):
 
         ctk.CTkLabel(
             heading_group,
-            text="🚨 Security Alerts",
+            text="Security Alerts",
             font=FONTS["page_title"],
             text_color=COLORS["text"]
         ).pack(anchor="w")
@@ -353,7 +353,7 @@ class SecurityAlerts(ctk.CTkFrame):
 
         ctk.CTkLabel(
             frame,
-            text="🛡️",
+            text="",
             font=("Segoe UI Emoji", 42)
         ).pack(pady=(0, 10))
 
@@ -509,7 +509,7 @@ class SecurityAlerts(ctk.CTkFrame):
         if review_status != "RESOLVED":
             ctk.CTkButton(
                 button_frame,
-                text="✓ Resolve",
+                text="Resolve",
                 width=125,
                 height=34,
                 fg_color=GREEN,
@@ -522,7 +522,7 @@ class SecurityAlerts(ctk.CTkFrame):
 
         ctk.CTkButton(
             button_frame,
-            text="📝 Notes",
+            text="Notes",
             width=125,
             height=34,
             command=lambda eid=event_id, current=notes_text: (
@@ -532,7 +532,7 @@ class SecurityAlerts(ctk.CTkFrame):
 
         ctk.CTkButton(
             button_frame,
-            text="🗑 Delete",
+            text="Delete",
             width=125,
             height=34,
             fg_color=RED,
@@ -648,7 +648,7 @@ class SecurityAlerts(ctk.CTkFrame):
 
         ctk.CTkLabel(
             dialog,
-            text="📝 Security Event Notes",
+            text="Security Event Notes",
             font=("Segoe UI", 21, "bold")
         ).pack(pady=(22, 8))
 
