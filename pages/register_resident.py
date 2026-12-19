@@ -83,7 +83,7 @@ class RegisterResidentApp(ctk.CTk):
 
         title = ctk.CTkLabel(
             self,
-            text="🏠 Register New Resident",
+            text="Register New Resident",
             font=FONTS["page_title"],
             text_color=COLORS["text"],
         )
@@ -193,7 +193,7 @@ class RegisterResidentApp(ctk.CTk):
 
         ctk.CTkLabel(
             left_frame,
-            text="🏢 Block",
+            text="Block",
             font=FONTS["body"],
             text_color=COLORS["text"],
         ).pack(
@@ -331,7 +331,7 @@ class RegisterResidentApp(ctk.CTk):
 
         self.status_label = ctk.CTkLabel(
             left_frame,
-            text="🟡 Pending until household registration completes",
+            text="Pending until household registration completes",
             font=FONTS["body_bold"],
             text_color=COLORS["warning"]
         )
@@ -356,7 +356,7 @@ class RegisterResidentApp(ctk.CTk):
 
         self.preview = ctk.CTkLabel(
             right_frame,
-            text="📷\nNo Photo",
+            text="\nNo Photo",
             width=220,
             height=220,
             font=FONTS["section_title"],
@@ -376,7 +376,7 @@ class RegisterResidentApp(ctk.CTk):
             height=SIZES["button_height"],
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         ).pack(
@@ -437,14 +437,14 @@ class RegisterResidentApp(ctk.CTk):
 
         self.save_btn = ctk.CTkButton(
             button_frame,
-            text="✅ Start Registration",
+            text="Start Registration",
             width=210,
             height=48,
             font=FONTS["button"],
             command=self.save_resident,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             corner_radius=10,
         )
 
@@ -456,7 +456,7 @@ class RegisterResidentApp(ctk.CTk):
 
         clear_btn = ctk.CTkButton(
             button_frame,
-            text="🧹 Clear",
+            text="Clear",
             width=170,
             height=48,
             font=FONTS["button"],
@@ -475,14 +475,14 @@ class RegisterResidentApp(ctk.CTk):
 
         cancel_btn = ctk.CTkButton(
             button_frame,
-            text="❌ Cancel",
+            text="Cancel",
             width=170,
             height=48,
             font=FONTS["button"],
             fg_color=COLORS["danger"],
             hover_color=COLORS["danger_hover"],
             command=self.cancel,
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             corner_radius=10,
         )
 
@@ -1088,7 +1088,7 @@ class RegisterResidentApp(ctk.CTk):
 
             self.save_btn.configure(
                 state="normal",
-                text="✅ Start Registration"
+                text="Start Registration"
             )
 
     # ======================================================
@@ -1374,7 +1374,7 @@ class RegisterResidentApp(ctk.CTk):
                 )
 
                 self.status_label.configure(
-                    text="🔴 Registration Incomplete - Face Enrollment Required",
+                    text="Registration Incomplete - Face Enrollment Required",
                     text_color=COLORS["danger"]
                 )
 
@@ -1473,7 +1473,7 @@ class RegisterResidentApp(ctk.CTk):
                 )
 
                 self.status_label.configure(
-                    text="🔴 Registration Incomplete - Model Training Failed",
+                    text="Registration Incomplete - Model Training Failed",
                     text_color=COLORS["danger"]
                 )
 
@@ -1490,7 +1490,7 @@ class RegisterResidentApp(ctk.CTk):
             )
 
             self.status_label.configure(
-                text="🟢 Registration Complete - Active",
+                text="Registration Complete - Active",
                 text_color=COLORS["success"]
             )
 
@@ -1617,7 +1617,7 @@ class RegisterResidentApp(ctk.CTk):
 
         self.preview.configure(
             image=None,
-            text="📷\nNo Photo"
+            text="\nNo Photo"
         )
 
         self.preview.image = None
