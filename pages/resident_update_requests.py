@@ -23,7 +23,7 @@ def show_resident_update_requests(main_frame):
     # -------------------------------------------------
     ctk.CTkLabel(
         main_frame,
-        text="📋 Resident Profile Update Requests",
+        text="Resident Profile Update Requests",
         font=FONTS["page_title"],
         text_color=COLORS["text"],
     ).pack(pady=(25, 5))
@@ -610,7 +610,7 @@ def show_resident_update_requests(main_frame):
 
             ctk.CTkButton(
                 button_frame,
-                text="✓ Approve",
+                text="Approve",
                 width=130,
                 height=SIZES["button_height"],
                 fg_color=COLORS["success"],
@@ -623,7 +623,7 @@ def show_resident_update_requests(main_frame):
                     new_vehicle,
                     new_emergency
                 ),
-                text_color=COLORS["text"],
+                text_color="#FFFFFF",
                 font=FONTS["button"],
                 corner_radius=10,
             ).pack(
@@ -633,7 +633,7 @@ def show_resident_update_requests(main_frame):
 
             ctk.CTkButton(
                 button_frame,
-                text="✕ Reject",
+                text="Reject",
                 width=130,
                 height=SIZES["button_height"],
                 fg_color=COLORS["danger"],
@@ -642,7 +642,7 @@ def show_resident_update_requests(main_frame):
                     request_id,
                     resident_id
                 ),
-                text_color=COLORS["text"],
+                text_color="#FFFFFF",
                 font=FONTS["button"],
                 corner_radius=10,
             ).pack(
@@ -717,7 +717,7 @@ def show_resident_update_requests(main_frame):
             command=lambda value=status_value: show_filter(value),
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         )
