@@ -25,6 +25,9 @@ from database.staff_work_visit_db import (
     resident_confirm_work,
 )
 
+from database.attachment_scope import remove_society_attachment, store_society_attachment
+from pages.helpers.attachment_ui import attachment_available, open_attachment
+
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 ATTACHMENT_DIR = PROJECT_ROOT / "complaint_attachments"
@@ -49,32 +52,16 @@ PRIORITY_COLORS = {
 
 
 def _copy_attachment(source_path, prefix):
-    """Copy one selected attachment into the project-controlled folder."""
-    source_path = str(source_path or "").strip()
-    if not source_path:
+    """Copy one attachment into the selected society's private folder."""
+    if not str(source_path or "").strip():
         return None
-
-    source = Path(source_path)
-    if not source.exists() or not source.is_file():
-        raise ValueError("The selected attachment no longer exists.")
-
-    if source.stat().st_size > 10 * 1024 * 1024:
-        raise ValueError("Attachment size must not exceed 10 MB.")
-
-    ATTACHMENT_DIR.mkdir(parents=True, exist_ok=True)
-    safe_name = "".join(
-        character if character.isalnum() or character in "._-" else "_"
-        for character in source.name
+    return store_society_attachment(
+        source_path,
+        "complaint_attachment",
+        prefix=prefix,
+        allowed_extensions=(".jpg", ".jpeg", ".png", ".pdf", ".txt"),
+        max_bytes=10 * 1024 * 1024,
     )
-    destination = ATTACHMENT_DIR / f"{prefix}_{safe_name}"
-
-    counter = 1
-    while destination.exists():
-        destination = ATTACHMENT_DIR / f"{prefix}_{counter}_{safe_name}"
-        counter += 1
-
-    shutil.copy2(source, destination)
-    return str(destination)
 
 
 class ResidentComplaintsPage(ctk.CTkFrame):
@@ -114,7 +101,7 @@ class ResidentComplaintsPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             heading,
-            text="🛠 My Complaints",
+            text="My Complaints",
             font=FONTS["page_title"],
             text_color=COLORS["text"],
         ).pack(anchor="w")
@@ -148,7 +135,7 @@ class ResidentComplaintsPage(ctk.CTkFrame):
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
             command=self.open_new_complaint,
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         ).pack(side="right", padx=5)
@@ -161,7 +148,7 @@ class ResidentComplaintsPage(ctk.CTkFrame):
             command=self.refresh_page,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         ).pack(side="right", padx=5)
@@ -556,7 +543,7 @@ class ResidentComplaintsPage(ctk.CTkFrame):
             action_text, action_color = required_action
             ctk.CTkLabel(
                 body,
-                text=f"⚡ Action Required: {action_text}",
+                text=f"Action Required: {action_text}",
                 justify="left",
                 anchor="w",
                 font=FONTS["body_bold"],
@@ -600,7 +587,7 @@ class ResidentComplaintsPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             scroll,
-            text="🛠 Submit New Complaint",
+            text="Submit New Complaint",
             font=FONTS["page_title"],
             text_color=COLORS["text"],
         ).pack(pady=(10, 4))
@@ -659,7 +646,7 @@ class ResidentComplaintsPage(ctk.CTkFrame):
 
         ctk.CTkButton(
             scroll,
-            text="📎 Choose Attachment",
+            text="Choose Attachment",
             width=180,
             fg_color=COLORS["card_hover"],
             hover_color=COLORS["border"],
@@ -698,6 +685,11 @@ class ResidentComplaintsPage(ctk.CTkFrame):
                     attachment_path=saved_attachment,
                 )
             except Exception as error:
+                if saved_attachment:
+                    try:
+                        remove_society_attachment(saved_attachment, "complaint_attachment")
+                    except Exception:
+                        pass
                 messagebox.showerror("Submission Failed", str(error), parent=window)
                 return
 
@@ -715,9 +707,9 @@ class ResidentComplaintsPage(ctk.CTkFrame):
             width=220,
             height=44,
             fg_color=COLORS["primary"],
+            text_color="#FFFFFF",
             hover_color=COLORS["primary_hover"],
             command=submit,
-            text_color=COLORS["text"],
             font=FONTS["button"],
             corner_radius=10,
         ).pack(pady=(10, 25))
@@ -868,15 +860,17 @@ class ResidentComplaintsPage(ctk.CTkFrame):
                 window,
             )
 
-        if complaint[9] and os.path.exists(complaint[9]):
+        if complaint[9] and attachment_available(complaint[9], "complaint_attachment"):
             ctk.CTkButton(
                 scroll,
-                text="📎 Open Original Attachment",
+                text="Open Original Attachment",
                 width=210,
-                command=lambda path=complaint[9]: os.startfile(path),
+                command=lambda path=complaint[9]: open_attachment(
+                    path, "complaint_attachment", parent=window, title="Complaint Attachment"
+                ),
                 fg_color=COLORS["primary"],
                 hover_color=COLORS["primary_hover"],
-                text_color=COLORS["text"],
+                text_color="#FFFFFF",
                 font=FONTS["button"],
                 corner_radius=10,
                 height=SIZES["button_height"],
@@ -965,7 +959,7 @@ class ResidentComplaintsPage(ctk.CTkFrame):
             command=save_comment,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -974,12 +968,12 @@ class ResidentComplaintsPage(ctk.CTkFrame):
         if complaint[10] == "RESOLVED":
             ctk.CTkButton(
                 actions,
-                text="✓ Confirm & Close",
+                text="Confirm & Close",
                 width=145,
                 fg_color=COLORS["success"],
                 hover_color=COLORS["success"],
                 command=lambda: self._close_from_window(window, complaint_id),
-                text_color=COLORS["text"],
+                text_color="#FFFFFF",
                 font=FONTS["button"],
                 corner_radius=10,
                 height=SIZES["button_height"],
@@ -1085,12 +1079,12 @@ class ResidentComplaintsPage(ctk.CTkFrame):
 
             ctk.CTkButton(
                 buttons,
-                text="✓ Allow Access",
+                text="Allow Access",
                 width=145,
                 fg_color=COLORS["success"],
                 hover_color=COLORS["success"],
                 command=lambda: decide_access(True),
-                text_color=COLORS["text"],
+                text_color="#FFFFFF",
                 font=FONTS["button"],
                 corner_radius=10,
                 height=SIZES["button_height"],
@@ -1098,12 +1092,12 @@ class ResidentComplaintsPage(ctk.CTkFrame):
 
             ctk.CTkButton(
                 buttons,
-                text="✕ Deny Access",
+                text="Deny Access",
                 width=140,
                 fg_color=COLORS["danger"],
                 hover_color=COLORS["danger_hover"],
                 command=lambda: decide_access(False),
-                text_color=COLORS["text"],
+                text_color="#FFFFFF",
                 font=FONTS["button"],
                 corner_radius=10,
                 height=SIZES["button_height"],
@@ -1199,12 +1193,12 @@ class ResidentComplaintsPage(ctk.CTkFrame):
 
             ctk.CTkButton(
                 decision_row,
-                text="✓ Confirm Work",
+                text="Confirm Work",
                 width=145,
                 fg_color=COLORS["success"],
                 hover_color=COLORS["success"],
                 command=lambda: review_work(True),
-                text_color=COLORS["text"],
+                text_color="#FFFFFF",
                 font=FONTS["button"],
                 corner_radius=10,
                 height=SIZES["button_height"],
