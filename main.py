@@ -46,6 +46,7 @@ from pages.admin_activity import show_admin_activity
 from pages.portal_selector import show_portal_selector
 from pages.society_selector import show_society_selector
 from pages.society_setup import show_society_setup
+from pages.society_registration import show_society_registration
 from database.society_access_db import portal_society_available
 from database.gate_camera_db import authorize_gate_camera
 from database.society_session import set_current_society, clear_current_society
@@ -70,7 +71,9 @@ from ui.theme import (
     SIZES,
     apply_button_consistency,
     configure_root,
+    get_brand_logo,
     initialize_theme,
+    install_sidebar_active_state,
 )
 from database.complaint_db import active_complaint_count
 from database.maintenance_db import maintenance_counts
@@ -649,7 +652,7 @@ def refresh_request_badges():
             get_pending_profile_update_count()
         )
 
-        profile_text = "📋 Profile Update Requests"
+        profile_text = "Profile Update Requests"
 
         if pending_profile_requests > 0:
             profile_text += f" ({pending_profile_requests})"
@@ -663,7 +666,7 @@ def refresh_request_badges():
             get_pending_visitor_request_count()
         )
 
-        visitor_text = "🚶 Visitors"
+        visitor_text = "Visitors"
 
         if pending_visitor_requests > 0:
             visitor_text += f" ({pending_visitor_requests})"
@@ -674,7 +677,7 @@ def refresh_request_badges():
 
         # ---------------- ACTIVE COMPLAINTS ----------------
         active_complaints = active_complaint_count()
-        complaint_text = "🛠 Complaint Management"
+        complaint_text = "Complaint Management"
 
         if active_complaints > 0:
             complaint_text += f" ({active_complaints})"
@@ -693,7 +696,7 @@ def refresh_request_badges():
             "OVERDUE",
             0,
         )
-        maintenance_text = "🧾 Maintenance & Payments"
+        maintenance_text = "Maintenance & Payments"
 
         if pending_payments > 0:
             maintenance_text += f" ({pending_payments} review)"
@@ -712,7 +715,7 @@ def refresh_request_badges():
         critical_sos = sos_summary.get("CRITICAL", 0)
         unassigned_sos = sos_summary.get("UNASSIGNED", 0)
         active_sos = sos_summary.get("ACTIVE", 0)
-        sos_text = "🚨 Emergency/SOS Control"
+        sos_text = "Emergency/SOS Control"
 
         if critical_sos > 0:
             sos_text += f"\n⚠ Critical ({critical_sos})"
@@ -734,7 +737,7 @@ def refresh_request_badges():
             "ACK_REQUIRED",
             0,
         )
-        document_text = "📚 Society Documents"
+        document_text = "Society Documents"
 
         if draft_documents > 0:
             document_text += f" ({draft_documents} drafts)"
@@ -756,7 +759,7 @@ def refresh_request_badges():
             0,
         )
 
-        staff_request_text = "📝 Staff Registration Requests"
+        staff_request_text = "Staff Registration Requests"
 
         if pending_staff_requests > 0:
             staff_request_text += f" ({pending_staff_requests})"
@@ -772,7 +775,7 @@ def refresh_request_badges():
             0,
         )
 
-        staff_attendance_text = "🕒 Staff Attendance"
+        staff_attendance_text = "Staff Attendance"
 
         if staff_inside_count > 0:
             staff_attendance_text += f" ({staff_inside_count} inside)"
@@ -807,31 +810,31 @@ def refresh_dashboard():
     ) = get_dashboard_data()
 
     students_label.configure(
-        text=f"🏠 Total Residents: {total_residents}"
+        text=f"Total Residents: {total_residents}"
     )
 
     present_label.configure(
-        text=f"🚶 Total Visitors: {total_visitors}"
+        text=f"Total Visitors: {total_visitors}"
     )
 
     attendance_label.configure(
-        text=f"⚫ Blacklisted: {total_blacklisted}"
+        text=f"Blacklisted: {total_blacklisted}"
     )
 
     residents_inside_label.configure(
-        text=f"🟢 Residents Inside: {residents_inside}"
+        text=f"Residents Inside: {residents_inside}"
     )
 
     visitors_inside_label.configure(
-        text=f"🔵 Visitors Inside: {visitors_inside}"
+        text=f"Visitors Inside: {visitors_inside}"
     )
 
     today_entries_label.configure(
-        text=f"📅 Today's Entries: {today_entries}"
+        text=f"Today's Entries: {today_entries}"
     )
 
     today_exits_label.configure(
-        text=f"📅 Today's Exits: {today_exits}"
+        text=f"Today's Exits: {today_exits}"
     )
 
     # Refresh pending profile update badge
@@ -857,7 +860,7 @@ def refresh_dashboard():
         get_pending_visitor_request_count()
     )
 
-    visitor_button_text = "🚶 Visitors"
+    visitor_button_text = "Visitors"
 
     if pending_visitor_requests > 0:
         visitor_button_text += (
@@ -907,6 +910,20 @@ def society_access_ready():
         return False
 
 
+def show_new_society_registration():
+    """Open the first-Manager registration flow without unlocking portals."""
+    if gate_camera_running():
+        messagebox.showwarning("Gate Camera", "Close the gate camera before registering a society.")
+        return
+    clear_current_society()
+    prepare_auth_layout()
+    show_society_registration(
+        auth_frame,
+        back_callback=show_society_selection,
+        created_callback=lambda society: show_society_selection(),
+    )
+
+
 def show_society_selection():
     """Clear society and Manager sessions and request a new Society PIN."""
     global selected_society, current_admin_session
@@ -920,7 +937,8 @@ def show_society_selection():
     clear_active_admin_session()
     prepare_auth_layout()
     show_society_selector(auth_frame, open_selected_society,
-                          show_society_configuration, close_application)
+                          show_society_configuration, close_application,
+                          create_callback=show_new_society_registration)
 
 
 def show_society_configuration():
@@ -968,7 +986,7 @@ def show_portal_selection():
         )
         setup_required = True
 
-    society_bar = ctk.CTkFrame(auth_frame, fg_color=COLORS["surface_alt"])
+    society_bar = ctk.CTkFrame(auth_frame, fg_color=COLORS["surface"], corner_radius=10, border_width=1, border_color=COLORS["border"])
     society_bar.pack(fill="x", padx=12, pady=(8, 0))
     ctk.CTkLabel(society_bar,
                  text=f"{selected_society['name']} | {selected_society['society_code']}",
@@ -976,13 +994,14 @@ def show_portal_selection():
     ctk.CTkButton(society_bar, text="Lock Society", command=show_society_selection,
                   width=120).pack(side="right", padx=12, pady=8)
 
-    camera_bar = ctk.CTkFrame(auth_frame, fg_color=COLORS["surface"])
+    camera_bar = ctk.CTkFrame(auth_frame, fg_color=COLORS["card"], corner_radius=10, border_width=1, border_color=COLORS["border"])
     camera_bar.pack(fill="x", padx=12, pady=8)
     ctk.CTkButton(camera_bar, text="Face Recognition — Open Gate Camera",
-                  command=recognize_visitor, height=44,
-                  fg_color=COLORS["primary"]).pack(side="left", expand=True, fill="x", padx=8, pady=8)
+                  command=recognize_visitor, height=42,
+                  fg_color=COLORS["primary"], text_color="#FFFFFF", hover_color=COLORS["primary_hover"]).pack(side="left", expand=True, fill="x", padx=8, pady=8)
     ctk.CTkButton(camera_bar, text="Close Gate Camera", command=stop_gate_camera,
-                  height=44, fg_color=COLORS["danger"]).pack(side="right", padx=8, pady=8)
+                  height=42, fg_color=COLORS["surface"], text_color=COLORS["danger"],
+                  hover_color=COLORS["surface_alt"], border_width=1, border_color=COLORS["border"]).pack(side="right", padx=8, pady=8)
 
     show_portal_selector(
         auth_frame,
@@ -1370,12 +1389,18 @@ def close_application():
         current_admin_session = None
         clear_active_admin_session()
 
+    try:
+        if globals().get("companion_api_process") and companion_api_process.poll() is None:
+            companion_api_process.terminate()
+    except Exception:
+        pass
+
     clear_current_society()
     app.destroy()
 
 
 def start_secure_application():
-    """Route first launch to setup and later launches to portal selection."""
+    """Route first launch to setup and later launches to society selection."""
     try:
         if installation_has_manager():
             show_society_selection()
@@ -1423,7 +1448,7 @@ initialize_theme()
 
 app = ctk.CTk()
 configure_root(app)
-app.title("Smart Society Management System")
+app.title("Sentinel AI — Smart Residential Society Security")
 app.geometry("1350x800")
 app.minsize(1200, 750)
 app.resizable(True, True)
@@ -1433,7 +1458,9 @@ app.resizable(True, True)
 sidebar_frame = ctk.CTkScrollableFrame(
     app,
     width=SIZES["sidebar_width"],
-    fg_color=COLORS["surface"],
+    fg_color=COLORS["sidebar_bg"],
+    border_width=1,
+    border_color=COLORS["border"],
     corner_radius=14,
     scrollbar_button_color=COLORS["border"],
     scrollbar_button_hover_color=COLORS["card_hover"],
@@ -1445,7 +1472,7 @@ main_frame = ctk.CTkFrame(
     fg_color=COLORS["surface"],
     corner_radius=14,
     border_width=1,
-    border_color=COLORS["border_soft"],
+    border_color=COLORS["border"],
 )
 main_frame.pack(side="right", fill="both", expand=True, padx=10, pady=10)
 
@@ -1453,19 +1480,22 @@ main_frame.pack(side="right", fill="both", expand=True, padx=10, pady=10)
 # layout until a valid Society Manager session is created.
 auth_frame = ctk.CTkFrame(
     app,
-    fg_color=COLORS["surface"],
-    corner_radius=14,
+    fg_color=COLORS["app_bg"],
+    corner_radius=0,
 )
 
 # ---------------- TITLE ---------------- #
 
+_sidebar_brand_logo = get_brand_logo((38, 38))
 title = ctk.CTkLabel(
     sidebar_frame,
-    text="🛡 Sentinel AI\nSmart Society",
+    text="  Sentinel AI\n  Smart Society" if _sidebar_brand_logo else "Sentinel AI\nSmart Society",
+    image=_sidebar_brand_logo,
+    compound="left",
     font=FONTS["brand"],
     text_color=COLORS["text"],
 )
-title.pack(pady=20)
+title.pack(pady=18)
 
 
 def sidebar_section(text):
@@ -1493,11 +1523,9 @@ sidebar_section("Manager Workspace")
 
 manager_profile_btn = ctk.CTkButton(
     sidebar_frame,
-    text="👤 Manager Profile",
+    text="Manager Profile",
     width=250,
     height=42,
-    fg_color="#7C3AED",
-    hover_color="#6D28D9",
     command=open_manager_profile,
 )
 manager_profile_btn.pack(
@@ -1508,11 +1536,9 @@ manager_profile_btn.pack(
 
 manager_activity_btn = ctk.CTkButton(
     sidebar_frame,
-    text="📜 Manager Activity",
+    text="Manager Activity",
     width=250,
     height=42,
-    fg_color="#0F766E",
-    hover_color="#115E59",
     command=open_manager_activity,
 )
 manager_activity_btn.pack(
@@ -1523,11 +1549,9 @@ manager_activity_btn.pack(
 
 communication_management_btn = ctk.CTkButton(
     sidebar_frame,
-    text="📣 Communications & Meetings",
+    text="Communications & Meetings",
     width=250,
     height=42,
-    fg_color="#2563EB",
-    hover_color="#1D4ED8",
     command=open_communication_center,
 )
 communication_management_btn.pack(
@@ -1538,11 +1562,9 @@ communication_management_btn.pack(
 
 complaint_management_btn = ctk.CTkButton(
     sidebar_frame,
-    text="🛠 Complaint Management",
+    text="Complaint Management",
     width=250,
     height=42,
-    fg_color="#D97706",
-    hover_color="#B45309",
     command=open_complaint_center,
 )
 complaint_management_btn.pack(
@@ -1553,11 +1575,9 @@ complaint_management_btn.pack(
 
 maintenance_management_btn = ctk.CTkButton(
     sidebar_frame,
-    text="🧾 Maintenance & Payments",
+    text="Maintenance & Payments",
     width=250,
     height=48,
-    fg_color="#0F766E",
-    hover_color="#115E59",
     command=open_maintenance_center,
 )
 maintenance_management_btn.pack(
@@ -1568,7 +1588,7 @@ maintenance_management_btn.pack(
 
 emergency_sos_management_btn = ctk.CTkButton(
     sidebar_frame,
-    text="🚨 Emergency/SOS Control",
+    text="Emergency/SOS Control",
     width=250,
     height=50,
     fg_color="#B91C1C",
@@ -1583,11 +1603,9 @@ emergency_sos_management_btn.pack(
 
 society_documents_btn = ctk.CTkButton(
     sidebar_frame,
-    text="📚 Society Documents",
+    text="Society Documents",
     width=250,
     height=48,
-    fg_color=COLORS["manager"],
-    hover_color=COLORS["manager_hover"],
     command=open_society_documents_center,
 )
 society_documents_btn.pack(
@@ -1598,11 +1616,9 @@ society_documents_btn.pack(
 
 manager_reports_btn = ctk.CTkButton(
     sidebar_frame,
-    text="📊 Reports & Analytics",
+    text="Reports & Analytics",
     width=250,
     height=48,
-    fg_color="#2563EB",
-    hover_color="#1D4ED8",
     command=open_manager_reports_center,
 )
 manager_reports_btn.pack(
@@ -1613,11 +1629,9 @@ manager_reports_btn.pack(
 
 system_settings_btn = ctk.CTkButton(
     sidebar_frame,
-    text="⚙ System Settings & Backup",
+    text="System Settings & Backup",
     width=250,
     height=48,
-    fg_color="#475569",
-    hover_color="#334155",
     command=open_system_settings_center,
 )
 system_settings_btn.pack(
@@ -1628,11 +1642,9 @@ system_settings_btn.pack(
 
 system_health_btn = ctk.CTkButton(
     sidebar_frame,
-    text="🩺 System Health",
+    text="System Health",
     width=250,
     height=44,
-    fg_color=COLORS["staff"],
-    hover_color=COLORS["staff_hover"],
     command=open_system_health_center,
 )
 system_health_btn.pack(
@@ -1678,7 +1690,7 @@ attendance_label = ctk.CTkLabel(
 attendance_label.pack(pady=10)
 residents_inside_label = ctk.CTkLabel(
     sidebar_frame,
-    text=f"🟢 Residents Inside: {residents_inside}",
+    text=f"Residents Inside: {residents_inside}",
     font=FONTS["body"],
     text_color=COLORS["success"]
 )
@@ -1686,7 +1698,7 @@ residents_inside_label.pack()
 
 visitors_inside_label = ctk.CTkLabel(
     sidebar_frame,
-    text=f"🔵 Visitors Inside: {visitors_inside}",
+    text=f"Visitors Inside: {visitors_inside}",
     font=FONTS["body"],
     text_color=COLORS["info"]
 )
@@ -1694,7 +1706,7 @@ visitors_inside_label.pack()
 
 today_entries_label = ctk.CTkLabel(
     sidebar_frame,
-    text=f"📅 Today's Entries: {today_entries}",
+    text=f"Today's Entries: {today_entries}",
     font=FONTS["body"],
     text_color=COLORS["text_secondary"]
 )
@@ -1702,7 +1714,7 @@ today_entries_label.pack()
 
 today_exits_label = ctk.CTkLabel(
     sidebar_frame,
-    text=f"📅 Today's Exits: {today_exits}",
+    text=f"Today's Exits: {today_exits}",
     font=FONTS["body"],
     text_color=COLORS["text_secondary"]
 )
@@ -1722,7 +1734,7 @@ student_entry.pack(pady=10)
 sidebar_section("Society Management")
 dashboard_btn = ctk.CTkButton(
     sidebar_frame,
-    text="🏠 Dashboard",
+    text="Dashboard",
     width=250,
     height=45,
     command=lambda: open_dashboard()
@@ -1731,7 +1743,7 @@ dashboard_btn.pack(pady=5, padx=10, fill="x")
 
 resident_btn = ctk.CTkButton(
     sidebar_frame,
-    text="🧑 Register Resident",
+    text="Register Resident",
     width=250,
     height=45,
     command=register_resident
@@ -1740,12 +1752,12 @@ resident_btn.pack(pady=5, padx=10, fill="x")
 
 resident_portal_btn = ctk.CTkButton(
     sidebar_frame,
-    text="🏠 Resident Portal",
+    text="Resident Portal",
     width=250,
     height=45,
     command=lambda: show_resident_login(main_frame)
 )
-resident_portal_btn.pack(pady=5)
+resident_portal_btn.pack(pady=5, padx=10, fill="x")
 
 pending_profile_requests = (
     get_pending_profile_update_count()
@@ -1780,7 +1792,7 @@ pending_visitor_requests = (
     get_pending_visitor_request_count()
 )
 
-visitor_button_text = "🚶 Visitors"
+visitor_button_text = "Visitors"
 
 if pending_visitor_requests > 0:
     visitor_button_text += (
@@ -1803,7 +1815,7 @@ visitor_btn.pack(pady=5, padx=10, fill="x")
 
 visit_logs_btn = ctk.CTkButton(
     sidebar_frame,
-    text="📋 Visit Logs",
+    text="Visit Logs",
     width=250,
     height=45,
     command=open_visit_logs
@@ -1817,7 +1829,7 @@ visit_logs_btn.pack(
 
 unknown_btn = ctk.CTkButton(
     sidebar_frame,
-    text="🚨 Unknown Persons",
+    text="Unknown Persons",
     width=250,
     height=45,
     command=lambda: show_unknown_persons(main_frame)
@@ -1827,7 +1839,7 @@ unknown_btn.pack(pady=5, padx=10, fill="x")
 
 blacklist_btn = ctk.CTkButton(
     sidebar_frame,
-    text="⛔ Blacklist Management",
+    text="Blacklist Management",
     width=250,
     height=45,
     command=lambda: show_blacklist_page(
@@ -1845,7 +1857,7 @@ blacklist_btn.pack(
 
 search_btn = ctk.CTkButton(
     sidebar_frame,
-    text="🔍 Search Person",
+    text="Search Person",
     width=250,
     height=45,
     command=search_person
@@ -1853,7 +1865,7 @@ search_btn = ctk.CTkButton(
 search_btn.pack(pady=5, padx=10, fill="x")
 database_btn = ctk.CTkButton(
     sidebar_frame,
-    text="🗄️ Create Society Database",
+    text="Create Society Database",
     width=250,
     height=45,
     command=open_society_database
@@ -1862,7 +1874,7 @@ database_btn.pack(pady=5, padx=10, fill="x")
 
 register_btn = ctk.CTkButton(
     sidebar_frame,
-    text="📸 Register Face",
+    text="Register Face",
     width=250,
     height=45,
     command=register_face
@@ -1871,7 +1883,7 @@ register_btn.pack(pady=5, padx=10, fill="x")
 
 train_btn = ctk.CTkButton(
     sidebar_frame,
-    text="🧠 Train Model",
+    text="Train Model",
     width=250,
     height=45,
     command=train_model
@@ -1880,7 +1892,7 @@ train_btn.pack(pady=5, padx=10, fill="x")
 
 attendance_btn = ctk.CTkButton(
     sidebar_frame,
-    text="🎥 Recognize Visitor",
+    text="Recognize Visitor",
     width=250,
     height=45,
     command=recognize_visitor
@@ -1889,7 +1901,7 @@ attendance_btn.pack(pady=5, padx=10, fill="x")
 
 view_btn = ctk.CTkButton(
     sidebar_frame,
-    text="📋 View Attendance",
+    text="View Attendance",
     width=250,
     height=45,
     command=view_attendance
@@ -1898,7 +1910,7 @@ view_btn.pack(pady=5, padx=10, fill="x")
 
 export_btn = ctk.CTkButton(
     sidebar_frame,
-    text="📤 Export to Excel",
+    text="Export to Excel",
     width=250,
     height=45,
     command=export_excel
@@ -1907,7 +1919,7 @@ export_btn.pack(pady=5, padx=10, fill="x")
 
 refresh_btn = ctk.CTkButton(
     sidebar_frame,
-    text="🔄 Refresh Dashboard",
+    text="Refresh Dashboard",
     width=250,
     height=45,
     command=refresh_dashboard
@@ -1916,7 +1928,7 @@ refresh_btn.pack(pady=5, padx=10, fill="x")
 
 alerts_btn = ctk.CTkButton(
     sidebar_frame,
-    text="🚨 Security Alerts",
+    text="Security Alerts",
     width=250,
     height=45,
     command=lambda: show_security_alerts(main_frame)
@@ -1925,7 +1937,7 @@ alerts_btn.pack(pady=5, padx=10, fill="x")
 
 charts_btn = ctk.CTkButton(
     sidebar_frame,
-    text="📊 Analytics",
+    text="Analytics",
     width=250,
     height=45,
     command=visitors_chart
@@ -1935,7 +1947,7 @@ charts_btn.pack(pady=5, padx=10, fill="x")
 
 security_center_btn = ctk.CTkButton(
     sidebar_frame,
-    text="🛡 Security Center",
+    text="Security Center",
     width=250,
     height=45,
     command=lambda: show_security_center(main_frame)
@@ -1947,7 +1959,7 @@ sidebar_section("Security & Staff")
 
 security_staff_btn = ctk.CTkButton(
     sidebar_frame,
-    text="👥 Society Staff",
+    text="Society Staff",
     width=250,
     height=45,
     command=lambda: show_security_staff(main_frame)
@@ -1961,11 +1973,9 @@ security_staff_btn.pack(
 
 staff_registration_requests_btn = ctk.CTkButton(
     sidebar_frame,
-    text="📝 Staff Registration Requests",
+    text="Staff Registration Requests",
     width=250,
     height=45,
-    fg_color="#7C3AED",
-    hover_color="#6D28D9",
     command=open_staff_registration_requests,
 )
 
@@ -1977,11 +1987,9 @@ staff_registration_requests_btn.pack(
 
 society_staff_attendance_btn = ctk.CTkButton(
     sidebar_frame,
-    text="🕒 Staff Attendance",
+    text="Staff Attendance",
     width=250,
     height=45,
-    fg_color="#0F766E",
-    hover_color="#115E59",
     command=open_society_staff_attendance,
 )
 
@@ -1993,7 +2001,7 @@ society_staff_attendance_btn.pack(
 
 gate_shift_management_btn = ctk.CTkButton(
     sidebar_frame,
-    text="🚪 Gate & Shift Management",
+    text="Gate & Shift Management",
     width=250,
     height=45,
     command=lambda: show_gate_shift_management(
@@ -2010,7 +2018,7 @@ gate_shift_management_btn.pack(
 
 incident_patrol_management_btn = ctk.CTkButton(
     sidebar_frame,
-    text="🚨 Incident & Patrol Management",
+    text="Incident & Patrol Management",
     width=250,
     height=45,
     command=lambda: show_incident_patrol_management(
@@ -2027,7 +2035,7 @@ incident_patrol_management_btn.pack(
 
 security_staff_activity_btn = ctk.CTkButton(
     sidebar_frame,
-    text="📜 Staff Activity Logs",
+    text="Staff Activity Logs",
     width=250,
     height=45,
     command=lambda: show_security_staff_activity(
@@ -2044,7 +2052,7 @@ security_staff_activity_btn.pack(
 
 security_staff_login_btn = ctk.CTkButton(
     sidebar_frame,
-    text="🔐 Society Staff Login",
+    text="Society Staff Login",
     width=250,
     height=45,
     command=lambda: show_security_staff_login(
@@ -2059,9 +2067,67 @@ security_staff_login_btn.pack(
     fill="x"
 )
 
+companion_api_process = None
+
+
+def _get_lan_ip():
+    import socket
+    try:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sock.connect(("8.8.8.8", 80))
+        ip = sock.getsockname()[0]
+        sock.close()
+        return ip
+    except Exception:
+        return "127.0.0.1"
+
+
+def toggle_companion_api():
+    """Start or stop the local FastAPI Resident Mobile/Web Companion server."""
+    global companion_api_process
+    if companion_api_process is not None and companion_api_process.poll() is None:
+        try:
+            companion_api_process.terminate()
+        except Exception:
+            pass
+        companion_api_process = None
+        companion_api_btn.configure(text="Start Mobile Web Portal")
+        messagebox.showinfo("Mobile Web Portal", "Resident Companion API server stopped.")
+        return
+
+    try:
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        companion_api_process = subprocess.Popen(
+            [sys.executable, "-m", "uvicorn", "api.server:app", "--host", "0.0.0.0", "--port", "8000"],
+            cwd=os.path.dirname(os.path.abspath(__file__)),
+            creationflags=flags,
+        )
+        lan_ip = _get_lan_ip()
+        companion_api_btn.configure(text="Stop Mobile Web Portal")
+        messagebox.showinfo(
+            "Mobile Web Portal Active",
+            f"Sentinel AI Mobile & Tablet Portals are now running!\n\n"
+            f"• Resident Portal (Browser): http://localhost:8000\n"
+            f"• Resident Portal (Wi-Fi Phone): http://{lan_ip}:8000\n"
+            f"• Guard Gate Portal (Tablet): http://{lan_ip}:8000/guard\n\n"
+            f"Residents can approve visitors & issue QR passes; Guards can verify passes & monitor SOS.",
+        )
+    except Exception as error:
+        messagebox.showerror("Companion API Error", f"Unable to start Companion API:\n\n{error}")
+
+
+companion_api_btn = ctk.CTkButton(
+    sidebar_frame,
+    text="Start Mobile Web Portal",
+    width=250,
+    height=45,
+    command=toggle_companion_api,
+)
+companion_api_btn.pack(pady=5, padx=10, fill="x")
+
 manager_logout_btn = ctk.CTkButton(
     sidebar_frame,
-    text="🔒 Society Manager Logout",
+    text="Society Manager Logout",
     width=250,
     height=45,
     fg_color=COLORS["warning"],
@@ -2076,7 +2142,7 @@ manager_logout_btn.pack(
 
 exit_btn = ctk.CTkButton(
     sidebar_frame,
-    text="❌ Exit",
+    text="Exit",
     width=250,
     height=45,
     fg_color=COLORS["danger"],
@@ -2088,6 +2154,11 @@ exit_btn.pack(pady=15, padx=10, fill="x")
 # Standardize all existing and future Manager sidebar controls without
 # changing their commands or semantic colors.
 apply_button_consistency(sidebar_frame)
+install_sidebar_active_state(
+    sidebar_frame,
+    exclude_widgets=(companion_api_btn, manager_logout_btn, exit_btn),
+    default_active=dashboard_btn if "dashboard_btn" in globals() else None,
+)
 
 # ---------------- SECURE STARTUP ---------------- #
 
@@ -2096,6 +2167,95 @@ start_secure_application()
 
 # Start automatic request badge refresh
 refresh_request_badges()
+
+_last_toast_counts = {"alerts": None, "sos": None}
+
+
+def show_manager_toast(title_text, body_text, accent=COLORS["danger"]):
+    """Display a sleek auto-dismissing Upstream White SaaS toast alert."""
+    try:
+        toast = ctk.CTkFrame(
+            app,
+            fg_color=COLORS["surface"],
+            corner_radius=12,
+            border_width=1,
+            border_color=COLORS["border"],
+            width=360,
+        )
+        toast.place(relx=0.985, rely=0.965, anchor="se")
+
+        bar = ctk.CTkFrame(toast, width=5, fg_color=accent, corner_radius=3)
+        bar.pack(side="left", fill="y", padx=(8, 0), pady=8)
+
+        content = ctk.CTkFrame(toast, fg_color="transparent")
+        content.pack(side="left", fill="both", expand=True, padx=12, pady=10)
+
+        top = ctk.CTkFrame(content, fg_color="transparent")
+        top.pack(fill="x")
+        ctk.CTkLabel(
+            top,
+            text=title_text,
+            font=FONTS["body_bold"],
+            text_color=COLORS["text"],
+        ).pack(side="left")
+        ctk.CTkButton(
+            top,
+            text="×",
+            width=24,
+            height=24,
+            fg_color="transparent",
+            hover_color=COLORS["surface_alt"],
+            text_color=COLORS["text_muted"],
+            command=toast.destroy,
+        ).pack(side="right")
+
+        ctk.CTkLabel(
+            content,
+            text=body_text,
+            font=FONTS["caption"],
+            text_color=COLORS["text_secondary"],
+            wraplength=290,
+            justify="left",
+            anchor="w",
+        ).pack(fill="x", pady=(2, 0))
+
+        app.after(6500, lambda: toast.destroy() if toast.winfo_exists() else None)
+    except Exception:
+        pass
+
+
+def poll_live_security_toast():
+    """Notify logged-in Managers when new gate alerts or SOS requests arrive."""
+    try:
+        if current_admin_session is not None and society_access_ready():
+            alerts_now = int(total_security_alerts() or 0)
+            sos_data = emergency_sos_counts()
+            sos_now = int(sos_data.get("ACTIVE", 0) or 0) + int(sos_data.get("UNASSIGNED", 0) or 0)
+
+            if _last_toast_counts["alerts"] is not None and alerts_now > _last_toast_counts["alerts"]:
+                diff = alerts_now - _last_toast_counts["alerts"]
+                show_manager_toast(
+                    "New Security Alert",
+                    f"{diff} new security alert(s) logged at the gate. Open Security Alerts to review.",
+                    COLORS["warning"],
+                )
+            if _last_toast_counts["sos"] is not None and sos_now > _last_toast_counts["sos"]:
+                show_manager_toast(
+                    "Emergency SOS Triggered",
+                    "An active Emergency SOS request was just raised! Immediate attention required.",
+                    COLORS["danger"],
+                )
+            _last_toast_counts["alerts"] = alerts_now
+            _last_toast_counts["sos"] = sos_now
+        else:
+            _last_toast_counts["alerts"] = None
+            _last_toast_counts["sos"] = None
+    except Exception:
+        pass
+    app.after(8000, poll_live_security_toast)
+
+
+poll_live_security_toast()
 
 # ---------------- RUN APP ---------------- #
 
