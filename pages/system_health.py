@@ -49,7 +49,7 @@ class SystemHealthPage(ctk.CTkFrame):
         self.logger = get_app_logger("sentinel_ai.health")
 
         if self.manager_id is None:
-            ctk.CTkLabel(self, text="🔒 Manager Access Required", font=("Segoe UI", 28, "bold")).pack(pady=(100, 10))
+            ctk.CTkLabel(self, text="Manager Access Required", font=("Segoe UI", 28, "bold")).pack(pady=(100, 10))
             return
 
         self._build_header()
@@ -66,7 +66,7 @@ class SystemHealthPage(ctk.CTkFrame):
             ctk.CTkButton(header, text="← Back", width=90, command=self.back_callback).pack(side="left", padx=(0, 12))
         title_box = ctk.CTkFrame(header, fg_color="transparent")
         title_box.pack(side="left", fill="x", expand=True)
-        ctk.CTkLabel(title_box, text="🩺 Sentinel AI System Health", font=("Segoe UI", 28, "bold")).pack(anchor="w")
+        ctk.CTkLabel(title_box, text="Sentinel AI System Health", font=("Segoe UI", 28, "bold")).pack(anchor="w")
         ctk.CTkLabel(
             title_box,
             text="Runtime, dependencies, database, AI model, backup and camera diagnostics",
@@ -76,8 +76,8 @@ class SystemHealthPage(ctk.CTkFrame):
             header,
             text="Test Camera",
             width=105,
-            fg_color="#7C3AED",
-            hover_color="#6D28D9",
+            fg_color="#0F172A",
+            hover_color="#1E293B",
             command=lambda: self.run_checks(True),
         ).pack(side="right", padx=(8, 0))
         ctk.CTkButton(header, text="↻ Run Checks", width=110, command=lambda: self.run_checks(False)).pack(side="right")
