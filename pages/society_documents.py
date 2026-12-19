@@ -152,7 +152,7 @@ class SocietyDocumentsPage(ctk.CTkFrame):
                )
         left.pack(side="left", fill="x", expand=True, padx=19, pady=15)
         ctk.CTkLabel(
-            left, text="📚 Society Documents", font=FONTS["page_title"],
+            left, text="Society Documents", font=FONTS["page_title"],
             text_color=COLORS["text"],
         ).pack(anchor="w")
         ctk.CTkLabel(
@@ -169,7 +169,7 @@ class SocietyDocumentsPage(ctk.CTkFrame):
             header, text="← Back to Portal", width=155, command=self.go_back,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -249,8 +249,8 @@ class SocietyDocumentsPage(ctk.CTkFrame):
         ).pack(side="left", padx=10)
         ctk.CTkButton(row, text="Search", width=85, command=self.refresh,
             fg_color=COLORS["primary"],
+            text_color="#FFFFFF",
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -260,7 +260,7 @@ class SocietyDocumentsPage(ctk.CTkFrame):
         ctk.CTkButton(row, text="↻", width=42, command=self.refresh,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -315,7 +315,7 @@ class SocietyDocumentsPage(ctk.CTkFrame):
         if not documents:
             ctk.CTkLabel(
                 self.document_container,
-                text="📚\n\nNo published documents match this view.",
+                text="\n\nNo published documents match this view.",
                 font=FONTS["body"],
                 justify="center",
                 text_color=COLORS["text"],
@@ -377,12 +377,12 @@ class SocietyDocumentsPage(ctk.CTkFrame):
         actions.pack(side="right", padx=13, pady=9)
         ctk.CTkButton(
             actions,
-            text="👁 Open",
+            text="Open",
             width=125,
             command=lambda item=document: self.open_document(item),
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -394,7 +394,7 @@ class SocietyDocumentsPage(ctk.CTkFrame):
             fg_color=COLORS["staff"],
             hover_color=COLORS["staff_hover"],
             command=lambda item=document: self.download_document(item),
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -402,12 +402,12 @@ class SocietyDocumentsPage(ctk.CTkFrame):
         if ack_pending:
             ctk.CTkButton(
                 actions,
-                text="✓ Acknowledge",
+                text="Acknowledge",
                 width=125,
                 fg_color=COLORS["danger"],
                 hover_color=COLORS["danger_hover"],
                 command=lambda item=document: self.acknowledge(item),
-                text_color=COLORS["text"],
+                text_color="#FFFFFF",
                 font=FONTS["button"],
                 corner_radius=10,
                 height=SIZES["button_height"],
