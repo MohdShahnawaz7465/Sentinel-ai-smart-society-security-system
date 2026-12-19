@@ -5,6 +5,7 @@ import json
 import math
 import os
 import sqlite3
+import threading
 import time
 from datetime import datetime
 import cv2
@@ -23,6 +24,13 @@ from database.blacklist_db import (
 from database.society_staff_entry_db import (
     toggle_staff_entry_exit,
 )
+from database.face_recognition_scope import (
+    get_society_labels_path,
+    get_society_model_path,
+    normalize_face_for_recognition,
+    is_person_in_society,
+)
+from database.society_session import get_current_society
 
 
 # ==========================================================
@@ -57,12 +65,16 @@ engine = None
 label_map = {}
 recognizer = None
 face_cascade = None
+sface_detector = None
+sface_recognizer = None
+sface_gallery = None
+sface_label_ids = None
 
 RECOGNITION_THRESHOLD = 55
 VERIFICATION_SECONDS = 3.0
 REARM_ABSENCE_SECONDS = 2.0
 ACTION_COOLDOWN_SECONDS = 30.0
-WINDOW_TITLE = "Face Recognition Attendance System"
+WINDOW_TITLE = "Sentinel AI - Face Recognition Attendance System"
 
 
 class RecognitionGate:
@@ -127,16 +139,25 @@ class RecognitionGate:
 
 
 
-def speak(text):
-    global engine
+_speech_lock = threading.Lock()
+
+
+def _speak_worker(text):
     try:
-        if engine is None:
-            engine = pyttsx3.init()
-        engine.say(text)
-        engine.runAndWait()
+        with _speech_lock:
+            local_engine = pyttsx3.init()
+            local_engine.setProperty("rate", 160)
+            local_engine.say(text)
+            local_engine.runAndWait()
     except Exception as error:
-        print("Speech unavailable:", error)
-        engine = None
+        print("Speech notice:", error)
+
+
+def speak(text):
+    """Deliver non-blocking audible gate notifications without dropping camera frames."""
+    if not text:
+        return
+    threading.Thread(target=_speak_worker, args=(text,), daemon=True).start()
 
 
 # ==========================================================
@@ -154,17 +175,24 @@ def load_recognition_resources():
         )
         raise SystemExit(1)
 
-    if not os.path.isfile(LABELS_PATH):
+    active_sid = _gate_control.society_id if _gate_control and getattr(_gate_control, 'society_id', None) else get_current_society()
+    active_labels = str(get_society_labels_path(active_sid)) if active_sid is not None else LABELS_PATH
+    active_model = str(get_society_model_path(active_sid)) if active_sid is not None else MODEL_PATH
+
+    resolved_labels = active_labels if os.path.isfile(active_labels) else LABELS_PATH
+    resolved_model = active_model if os.path.isfile(active_model) else MODEL_PATH
+
+    if not os.path.isfile(resolved_labels):
         print("labels.json was not found. Train the model first.")
         raise SystemExit(1)
 
-    if not os.path.isfile(MODEL_PATH):
+    if not os.path.isfile(resolved_model):
         print("trainer1/trainer.yml was not found. Train the model first.")
         raise SystemExit(1)
 
     try:
         with open(
-            LABELS_PATH,
+            resolved_labels,
             "r",
             encoding="utf-8"
         ) as labels_file:
@@ -219,7 +247,7 @@ def load_recognition_resources():
 
     try:
         recognizer = cv2.face.LBPHFaceRecognizer_create()
-        recognizer.read(MODEL_PATH)
+        recognizer.read(resolved_model)
     except Exception as error:
         print("Unable to load trainer.yml:", error)
         raise SystemExit(1)
@@ -234,6 +262,33 @@ def load_recognition_resources():
     if face_cascade.empty():
         print("Face detector could not be loaded.")
         raise SystemExit(1)
+
+    # Optional YuNet + SFace deep learning upgrade
+    global sface_detector, sface_recognizer, sface_gallery, sface_label_ids
+    sface_detector = None
+    sface_recognizer = None
+    sface_gallery = None
+    sface_label_ids = None
+    try:
+        import database.face_recognition_scope as _frs
+        from security.sface_engine import (
+            create_sface_recognizer,
+            create_yunet_detector,
+            load_sface_gallery,
+            sface_available,
+        )
+        get_sface_path = getattr(_frs, "get_society_sface_path", None)
+        if sface_available() and callable(get_sface_path):
+            sface_path = str(get_sface_path(active_sid))
+            gal_vecs, gal_ids = load_sface_gallery(sface_path)
+            if gal_vecs is not None and gal_ids is not None:
+                sface_detector = create_yunet_detector()
+                sface_recognizer = create_sface_recognizer()
+                sface_gallery = gal_vecs
+                sface_label_ids = gal_ids
+                print(f"SFace deep recognition active ({len(gal_ids)} prototypes).")
+    except Exception as sface_err:
+        print("SFace optional loader notice (using LBPH):", sface_err)
 
     return True
 
@@ -1313,34 +1368,74 @@ def run_recognition():
             if not ret or frame is None or getattr(frame, "size", 0) == 0:
                 raise RuntimeError("Camera stopped supplying frames. Restart recognition.")
 
-            gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-
-            faces = face_cascade.detectMultiScale(
-                gray,
-                scaleFactor=1.2,
-                minNeighbors=4,
-                minSize=(50, 50),
+            use_sface = (
+                sface_detector is not None
+                and sface_recognizer is not None
+                and sface_gallery is not None
+                and sface_label_ids is not None
             )
+
+            if use_sface:
+                from security.sface_engine import (
+                    detect_faces_yunet,
+                    extract_sface_feature,
+                    match_sface_embedding,
+                )
+                detected_faces = detect_faces_yunet(sface_detector, frame)
+                gray = None
+            else:
+                gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+                detected_faces = [
+                    (x, y, w, h, None)
+                    for (x, y, w, h) in face_cascade.detectMultiScale(
+                        gray,
+                        scaleFactor=1.2,
+                        minNeighbors=4,
+                        minSize=(50, 50),
+                    )
+                ]
 
             frame_time = time.monotonic()
             seen_identities = set()
 
-            for x, y, w, h in faces:
-                face = gray[y : y + h, x : x + w]
-                face = cv2.resize(face, (200, 200))
-
-                label, confidence = recognizer.predict(face)
-
+            for x, y, w, h, face_row in detected_faces:
                 person_identity = None
 
-                if math.isfinite(float(confidence)) and confidence < RECOGNITION_THRESHOLD:
-                    person_identity = label_map.get(label)
+                if use_sface:
+                    vec = extract_sface_feature(sface_recognizer, sface_detector, frame, face_row)
+                    matched_label, _score = match_sface_embedding(vec, sface_gallery, sface_label_ids)
+                    confidence = round(float(_score) * 100.0, 1)
+                    if matched_label is not None:
+                        person_identity = label_map.get(matched_label)
+                else:
+                    face = gray[y : y + h, x : x + w]
+                    face = normalize_face_for_recognition(face, (200, 200))
+
+                    label, confidence = recognizer.predict(face)
+
+                    if math.isfinite(float(confidence)) and confidence < RECOGNITION_THRESHOLD:
+                        person_identity = label_map.get(label)
 
                 if person_identity and get_person_details(
                     person_identity["person_type"],
                     int(person_identity["person_id"]),
                 ) is None:
                     person_identity = None
+
+                if person_identity:
+                    _check_sid = _gate_control.society_id if _gate_control and getattr(_gate_control, "society_id", None) else get_current_society()
+                    if _check_sid is not None:
+                        _chk_conn = sqlite3.connect(DB_PATH)
+                        try:
+                            if not is_person_in_society(
+                                _chk_conn,
+                                person_identity["person_type"],
+                                int(person_identity["person_id"]),
+                                _check_sid,
+                            ):
+                                person_identity = None
+                        finally:
+                            _chk_conn.close()
 
                 if person_identity:
                     name = person_identity["person_name"]
@@ -1931,9 +2026,10 @@ def run_recognition():
                     2,
                 )
 
+                score_text = f"{float(confidence):.1f}%" if use_sface else f"{float(confidence):.1f}"
                 cv2.putText(
                     frame,
-                    f"{display_name} ({float(confidence):.1f})",
+                    f"{display_name} ({score_text})",
                     (x, y - 10),
                     cv2.FONT_HERSHEY_SIMPLEX,
                     0.8,
@@ -1942,6 +2038,19 @@ def run_recognition():
                 )
 
             gate.finish_frame(seen_identities, frame_time)
+
+            engine_tag = "SFACE DEEP AI" if use_sface else "LBPH"
+            if hasattr(cv2, "putText"):
+                cv2.putText(
+                    frame,
+                    f"SENTINEL GATE | {engine_tag} | Press Q to Lock",
+                    (14, 28),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.65,
+                    (255, 255, 255),
+                    2,
+                    getattr(cv2, "LINE_AA", 16),
+                )
 
             cv2.imshow(WINDOW_TITLE, frame)
 
