@@ -356,6 +356,22 @@ class SecurityOperationsScopeTests(unittest.TestCase):
         patrol.update_patrol_status(self.pa,'CANCELLED')
         self.assertEqual(patrol.start_patrol(self.pa,self.sa), ('CANCELLED',None))
 
+    def test_patrol_route_names_are_unique_per_society(self):
+        # Duplicate name in society A should be rejected.
+        with self.assertRaises(ValueError):
+            patrol.add_patrol_route('Route A')
+
+        # The same route name should be allowed in society B.
+        session.set_current_society(self.b)
+        route_b = patrol.add_patrol_route('Route A')
+        self.assertTrue(route_b)
+
+        # Duplicate name in society B should be rejected too.
+        with self.assertRaises(ValueError):
+            patrol.add_patrol_route('Route A')
+
+        session.set_current_society(self.a)
+
 
 if __name__ == '__main__':
     unittest.main()
