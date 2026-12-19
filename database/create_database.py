@@ -14,6 +14,29 @@ def get_connection():
     return conn
 
 
+def _ensure_staff_registration_pending_phone_index(cursor):
+    """Keep the pending-phone index non-unique so uniqueness is society-local.
+
+    Older versions created a global UNIQUE index, which incorrectly prevented
+    two separate societies from receiving requests from the same phone number.
+    Convert that index in-place once, and leave the non-unique index untouched
+    on later application starts.
+    """
+    indexes = cursor.execute(
+        "PRAGMA index_list('staff_registration_requests')"
+    ).fetchall()
+    existing = next((row for row in indexes if row[1] ==
+                     'idx_staff_registration_pending_phone'), None)
+    if existing is not None and bool(existing[2]):
+        cursor.execute('DROP INDEX idx_staff_registration_pending_phone')
+
+    cursor.execute("""
+        CREATE INDEX IF NOT EXISTS idx_staff_registration_pending_phone
+        ON staff_registration_requests(LOWER(TRIM(phone)))
+        WHERE UPPER(COALESCE(request_status, 'PENDING')) = 'PENDING'
+    """)
+
+
 def create_database():
     """Create every confirmed Sentinel AI table if it is missing."""
     conn = get_connection()
@@ -245,13 +268,12 @@ def create_database():
         )
         """)
 
-        # Primary Society Manager account. The singleton_key constraint keeps
-        # this installation limited to one main society administrator.
+        # Society Manager accounts. Multiple societies may each have a Manager;
+        # ownership is enforced through sentinel_society_managers.
         cursor.execute("""
         CREATE TABLE IF NOT EXISTS society_admins(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            singleton_key INTEGER NOT NULL DEFAULT 1 UNIQUE
-                CHECK(singleton_key = 1),
+            singleton_key INTEGER NOT NULL DEFAULT 1,
             full_name TEXT NOT NULL,
             username TEXT NOT NULL UNIQUE COLLATE NOCASE,
             email TEXT UNIQUE COLLATE NOCASE,
@@ -1677,10 +1699,9 @@ def create_database():
         ON security_events(person_name, person_type)
         """)
 
-        cursor.execute("""
-        CREATE UNIQUE INDEX IF NOT EXISTS idx_society_admin_singleton
-        ON society_admins(singleton_key)
-        """)
+        # Remove the legacy installation-wide singleton constraint. It prevents
+        # registering a first Manager for every additional society.
+        cursor.execute("DROP INDEX IF EXISTS idx_society_admin_singleton")
 
         cursor.execute("""
         CREATE UNIQUE INDEX IF NOT EXISTS idx_society_admin_username
@@ -2038,11 +2059,9 @@ def create_database():
         ON staff_registration_requests(face_enrollment_status)
         """)
 
-        cursor.execute("""
-        CREATE UNIQUE INDEX IF NOT EXISTS idx_staff_registration_pending_phone
-        ON staff_registration_requests(LOWER(TRIM(phone)))
-        WHERE UPPER(COALESCE(request_status, 'PENDING')) = 'PENDING'
-        """)
+        # Pending phone uniqueness is enforced by the selected-society query,
+        # not by a global UNIQUE index that couples independent societies.
+        _ensure_staff_registration_pending_phone_index(cursor)
 
         cursor.execute("""
         CREATE INDEX IF NOT EXISTS idx_staff_visit_person
