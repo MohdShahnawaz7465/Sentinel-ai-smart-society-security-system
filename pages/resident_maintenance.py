@@ -18,6 +18,7 @@ from database.maintenance_db import (
     submit_maintenance_payment,
 )
 from database.resident_activity_db import safe_log_resident_activity
+from database.attachment_scope import remove_society_attachment, store_society_attachment
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -110,7 +111,7 @@ class ResidentMaintenancePage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             left,
-            text="🧾 My Maintenance",
+            text="My Maintenance",
             font=FONTS["page_title"],
             text_color=COLORS["text"],
         ).pack(anchor="w")
@@ -128,7 +129,7 @@ class ResidentMaintenancePage(ctk.CTkFrame):
             command=self.go_back,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -196,7 +197,7 @@ class ResidentMaintenancePage(ctk.CTkFrame):
             row, text="↻ Refresh", width=110, command=self.refresh,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -240,7 +241,7 @@ class ResidentMaintenancePage(ctk.CTkFrame):
         if not bills:
             ctk.CTkLabel(
                 self.bill_container,
-                text="🧾\n\nNo maintenance bills found for this filter.",
+                text="\n\nNo maintenance bills found for this filter.",
                 font=FONTS["body"],
                 justify="center",
                 text_color=COLORS["text"],
@@ -310,7 +311,7 @@ class ResidentMaintenancePage(ctk.CTkFrame):
             command=lambda item=bill: self.show_details(item),
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -355,7 +356,7 @@ class ResidentMaintenancePage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             body,
-            text=f"🧾 {_format_month(bill['billing_month'])}",
+            text=f"{_format_month(bill['billing_month'])}",
             font=FONTS["page_title"],
             text_color=COLORS["text"],
         ).pack(pady=(5, 2))
@@ -395,7 +396,7 @@ class ResidentMaintenancePage(ctk.CTkFrame):
         ctk.CTkButton(body, text="Close", command=window.destroy,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -484,7 +485,7 @@ class ResidentMaintenancePage(ctk.CTkFrame):
         window.grab_set()
 
         ctk.CTkLabel(
-            window, text="💳 Submit Payment", font=FONTS["page_title"],
+            window, text="Submit Payment", font=FONTS["page_title"],
             text_color=COLORS["text"],
         ).pack(pady=(22, 5))
         ctk.CTkLabel(
@@ -562,7 +563,7 @@ class ResidentMaintenancePage(ctk.CTkFrame):
         ctk.CTkButton(proof_row, text="Browse", width=90, command=browse,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
@@ -584,7 +585,7 @@ class ResidentMaintenancePage(ctk.CTkFrame):
             height=SIZES["button_height"],
             fg_color=COLORS["success"],
             hover_color=COLORS["success"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         )
@@ -630,10 +631,10 @@ class ResidentMaintenancePage(ctk.CTkFrame):
                 window.destroy()
                 self.refresh()
             except Exception as error:
-                if copied_proof and os.path.exists(copied_proof):
+                if copied_proof:
                     try:
-                        os.remove(copied_proof)
-                    except OSError:
+                        remove_society_attachment(copied_proof, "maintenance_payment_proof")
+                    except Exception:
                         pass
                 messagebox.showerror("Payment Failed", str(error), parent=window)
                 submit_button.configure(
@@ -661,20 +662,13 @@ class ResidentMaintenancePage(ctk.CTkFrame):
         return entry
 
     def _copy_payment_proof(self, source, bill_id):
-        source_path = Path(source)
-        if not source_path.is_file():
-            raise ValueError("The selected payment proof file was not found.")
-        if source_path.suffix.lower() not in (".jpg", ".jpeg", ".png", ".pdf"):
-            raise ValueError("Payment proof must be a JPG, PNG, or PDF file.")
-        PAYMENT_PROOF_DIR.mkdir(parents=True, exist_ok=True)
-        filename = (
-            f"resident_{self.resident_id}_bill_{int(bill_id)}_"
-            f"{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}"
-            f"{source_path.suffix.lower()}"
+        return store_society_attachment(
+            source,
+            "maintenance_payment_proof",
+            prefix=f"resident_{self.resident_id}_bill_{int(bill_id)}",
+            allowed_extensions=(".jpg", ".jpeg", ".png", ".pdf"),
+            max_bytes=10 * 1024 * 1024,
         )
-        destination = PAYMENT_PROOF_DIR / filename
-        shutil.copy2(source_path, destination)
-        return os.path.relpath(destination, PROJECT_ROOT)
 
 
 def show_resident_maintenance(main_frame, resident, back_callback=None):
