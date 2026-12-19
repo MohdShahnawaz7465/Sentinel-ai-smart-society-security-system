@@ -1,5 +1,6 @@
 print("Program Started")
 
+import argparse
 import json
 print("json loaded")
 
@@ -21,25 +22,55 @@ print("numpy loaded")
 from database.create_database import get_connection
 print("database connection helper loaded")
 
+from database.face_recognition_scope import (
+    get_society_dataset_dir,
+    get_society_trainer_dir,
+    get_society_model_path,
+    get_society_labels_path,
+    get_society_sface_path,
+    normalize_face_for_recognition,
+    is_person_in_society,
+)
+from security.sface_engine import sface_available, save_sface_gallery
+from database.society_session import get_current_society
+
 
 # ==========================================================
-# PROJECT PATHS AND SETTINGS
+# PARSE OPTIONAL SOCIETY CONTEXT
+# ==========================================================
+
+resolved_society_id = None
+parser = argparse.ArgumentParser(add_help=False)
+parser.add_argument("--society-id", type=int, default=None)
+try:
+    known_args, _ = parser.parse_known_args()
+    resolved_society_id = known_args.society_id
+except Exception:
+    pass
+
+if resolved_society_id is None:
+    resolved_society_id = get_current_society()
+
+
+# ==========================================================
+# PROJECT PATHS AND SETTINGS (SCOPED BY SOCIETY)
 # ==========================================================
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATASET_PATH = os.path.join(BASE_DIR, "dataset")
-TRAINER_DIR = os.path.join(BASE_DIR, "trainer1")
-MODEL_PATH = os.path.join(TRAINER_DIR, "trainer.yml")
-LABELS_PATH = os.path.join(BASE_DIR, "labels.json")
+DATASET_PATH = str(get_society_dataset_dir(resolved_society_id))
+TRAINER_DIR = str(get_society_trainer_dir(resolved_society_id))
+MODEL_PATH = str(get_society_model_path(resolved_society_id))
+LABELS_PATH = str(get_society_labels_path(resolved_society_id))
 
 TEMP_MODEL_PATH = os.path.join(TRAINER_DIR, "trainer.tmp.yml")
-TEMP_LABELS_PATH = os.path.join(BASE_DIR, "labels.tmp.json")
+TEMP_LABELS_PATH = os.path.join(TRAINER_DIR, "labels.tmp.json")
 
-REQUIRED_IMAGES = 100
+REQUIRED_IMAGES = 25
 IMAGE_SIZE = (200, 200)
 SUPPORTED_IMAGE_TYPES = (".jpg", ".jpeg", ".png")
 
 print("project paths configured")
+print("society context:", resolved_society_id or "Default/Legacy")
 print("dataset path set:", DATASET_PATH)
 print("trainer path set:", TRAINER_DIR)
 
@@ -59,7 +90,7 @@ def natural_sort_key(filename):
 
 def get_person_from_dataset_key(dataset_key):
     """
-    Resolve a dataset folder against the current database.
+    Resolve a dataset folder against the current database and verify society ownership.
 
     Supported folder names:
         Resident_52
@@ -108,6 +139,11 @@ def get_person_from_dataset_key(dataset_key):
     cursor = conn.cursor()
 
     try:
+        # Check society ownership if in scoped context
+        if resolved_society_id is not None:
+            if not is_person_in_society(conn, person_type, person_id, resolved_society_id):
+                return None
+
         # table_name is selected only from the fixed table_map above.
         if requires_active_face:
             cursor.execute(
@@ -147,7 +183,7 @@ def get_person_from_dataset_key(dataset_key):
 
 
 def load_person_faces(person_path):
-    """Load valid grayscale face images from one dataset."""
+    """Load and normalize valid grayscale face images from one dataset."""
 
     image_names = sorted(
         (
@@ -175,7 +211,8 @@ def load_person_faces(person_path):
             print("Skipping invalid image:", image_path)
             continue
 
-        image = cv2.resize(
+        # Standardize face contrast and size
+        image = normalize_face_for_recognition(
             image,
             IMAGE_SIZE
         )
@@ -441,6 +478,14 @@ try:
 
     print("New trainer.yml activated")
     print("New labels.json activated")
+
+    if sface_available():
+        try:
+            sface_path = str(get_society_sface_path(resolved_society_id))
+            sface_count = save_sface_gallery(DATASET_PATH, label_map, sface_path)
+            print(f"New SFace deep embedding gallery activated ({sface_count} identities)")
+        except Exception as sface_err:
+            print("SFace embedding notice (LBPH remains active):", sface_err)
 
 except Exception as error:
     remove_file_if_exists(TEMP_MODEL_PATH)
