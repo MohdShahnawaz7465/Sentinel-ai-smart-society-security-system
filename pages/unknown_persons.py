@@ -276,7 +276,7 @@ class UnknownPersonsPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             title_group,
-            text="🚨 Unknown Persons",
+            text="Unknown Persons",
             font=FONTS["page_title"],
             text_color=COLORS["text"]
         ).pack(anchor="w")
@@ -526,7 +526,7 @@ class UnknownPersonsPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             frame,
-            text="🛡️",
+            text="",
             font=("Segoe UI Emoji", 42)
         ).pack(pady=(0, 10))
 
@@ -594,7 +594,7 @@ class UnknownPersonsPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             title_row,
-            text=f"👤 Unknown Person #{log_id}",
+            text=f"Unknown Person #{log_id}",
             font=("Segoe UI", 17, "bold")
         ).pack(side="left")
 
@@ -640,7 +640,7 @@ class UnknownPersonsPage(ctk.CTkFrame):
 
         ctk.CTkButton(
             actions,
-            text="👁 View",
+            text="View",
             width=135,
             height=34,
             command=lambda path=image_path: self.open_image(path)
@@ -649,7 +649,7 @@ class UnknownPersonsPage(ctk.CTkFrame):
         if normalized_status in ("PENDING", "REVIEWED"):
             ctk.CTkButton(
                 actions,
-                text="✅ Register Visitor",
+                text="Register Visitor",
                 width=135,
                 height=34,
                 fg_color=GREEN,
@@ -684,7 +684,7 @@ class UnknownPersonsPage(ctk.CTkFrame):
         if normalized_status in ("REGISTERED", "DISMISSED"):
             ctk.CTkButton(
                 actions,
-                text="🗑 Delete Record",
+                text="Delete Record",
                 width=135,
                 height=34,
                 fg_color=RED,
@@ -730,7 +730,7 @@ class UnknownPersonsPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             frame,
-            text="👤\nImage unavailable",
+            text="\nImage unavailable",
             font=("Segoe UI", 13, "bold"),
             text_color=MUTED_TEXT
         ).pack(expand=True)
@@ -862,7 +862,7 @@ class UnknownPersonsPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             dialog,
-            text="👁 Review Unknown Detection",
+            text="Review Unknown Detection",
             font=("Segoe UI", 21, "bold")
         ).pack(pady=(22, 8))
 
