@@ -30,6 +30,7 @@ from PIL import Image
 
 
 
+from database.attachment_scope import resolve_society_attachment
 from database.security_event_db import total_security_alerts
 
 from database.visit_log_db import active_visit_count, get_active_visits
@@ -419,7 +420,7 @@ class SecurityStaffPortal(ctk.CTkFrame):
 
             photo_box,
 
-            text="👮" if self.is_security_staff else "🧰",
+            text="" if self.is_security_staff else "",
 
             font=FONTS["emoji"],
 
@@ -429,7 +430,21 @@ class SecurityStaffPortal(ctk.CTkFrame):
 
 
 
-        photo_path = _resolve_project_path(self.staff_session["photo"])
+        photo_path = ""
+        photo_category = (
+            "security_staff_photo" if self.is_security_staff
+            else "service_staff_photo"
+        )
+        for category in (photo_category, "staff_registration_upload"):
+            try:
+                photo_path = str(
+                    resolve_society_attachment(
+                        self.staff_session.get("photo"), category, require_exists=True
+                    )
+                )
+                break
+            except (FileNotFoundError, PermissionError, ValueError, OSError):
+                continue
 
         if photo_path and os.path.isfile(photo_path):
 
@@ -556,6 +571,7 @@ class SecurityStaffPortal(ctk.CTkFrame):
             height=SIZES["button_height"],
 
             fg_color=COLORS["danger"],
+            text_color="#FFFFFF",
 
             hover_color=COLORS["danger_hover"],
 
@@ -593,7 +609,7 @@ class SecurityStaffPortal(ctk.CTkFrame):
 
             "0",
 
-            "#3B82F6",
+            "#4F46E5",
 
         )
 
@@ -635,13 +651,13 @@ class SecurityStaffPortal(ctk.CTkFrame):
 
         self.service_total_label = self._stat_card(
 
-            stats, "Total Assigned", "0", "#3B82F6"
+            stats, "Total Assigned", "0", "#4F46E5"
 
         )
 
         self.service_active_label = self._stat_card(
 
-            stats, "Active Work", "0", "#8B5CF6"
+            stats, "Active Work", "0", "#4F46E5"
 
         )
 
@@ -725,7 +741,7 @@ class SecurityStaffPortal(ctk.CTkFrame):
 
             self.duty_panel,
 
-            text="📍",
+            text="",
 
             font=("Segoe UI Emoji", 25),
 
@@ -813,6 +829,7 @@ class SecurityStaffPortal(ctk.CTkFrame):
             height=34,
 
             fg_color=COLORS["success"],
+            text_color="#FFFFFF",
 
             hover_color="#15803D",
 
@@ -837,6 +854,7 @@ class SecurityStaffPortal(ctk.CTkFrame):
             height=34,
 
             fg_color=COLORS["staff"],
+            text_color="#FFFFFF",
 
             hover_color=COLORS["staff_hover"],
 
@@ -912,7 +930,7 @@ class SecurityStaffPortal(ctk.CTkFrame):
 
             action_panel,
 
-            "🎥  Start Face Recognition",
+            "Start Face Recognition",
 
             self.start_face_recognition,
 
@@ -926,7 +944,7 @@ class SecurityStaffPortal(ctk.CTkFrame):
 
             action_panel,
 
-            "📋  Visitor Entry / Exit Logs",
+            "Visitor Entry / Exit Logs",
 
             self.open_visit_logs,
 
@@ -936,7 +954,7 @@ class SecurityStaffPortal(ctk.CTkFrame):
 
             action_panel,
 
-            "🚪  Visitor Request Monitor",
+            "Visitor Request Monitor",
 
             self.open_visitor_requests,
 
@@ -946,7 +964,7 @@ class SecurityStaffPortal(ctk.CTkFrame):
 
             action_panel,
 
-            "🚶  My Patrols",
+            "My Patrols",
 
             self.open_my_patrols,
 
@@ -960,7 +978,7 @@ class SecurityStaffPortal(ctk.CTkFrame):
 
             action_panel,
 
-            "🛠  My Assigned Complaints",
+            "My Assigned Complaints",
 
             self.open_my_complaints,
 
@@ -974,7 +992,7 @@ class SecurityStaffPortal(ctk.CTkFrame):
 
             action_panel,
 
-            "🕒  My Attendance",
+            "My Attendance",
 
             self.open_my_attendance,
 
@@ -988,7 +1006,7 @@ class SecurityStaffPortal(ctk.CTkFrame):
 
             action_panel,
 
-            "📬  Staff Communications",
+            "Staff Communications",
 
             self.open_communications,
 
@@ -1002,7 +1020,7 @@ class SecurityStaffPortal(ctk.CTkFrame):
 
             action_panel,
 
-            "🚨  Emergency Responses",
+            "Emergency Responses",
 
             self.open_emergency_responses,
 
@@ -1016,7 +1034,7 @@ class SecurityStaffPortal(ctk.CTkFrame):
 
             action_panel,
 
-            "📚  Society Documents",
+            "Society Documents",
 
             self.open_society_documents,
 
@@ -1030,7 +1048,7 @@ class SecurityStaffPortal(ctk.CTkFrame):
 
             action_panel,
 
-            "🚨  Report Emergency Incident",
+            "Report Emergency Incident",
 
             self.open_incident_report,
 
@@ -1044,7 +1062,7 @@ class SecurityStaffPortal(ctk.CTkFrame):
 
             action_panel,
 
-            "🚨  Security Alerts",
+            "Security Alerts",
 
             self.open_security_alerts,
 
@@ -1058,7 +1076,7 @@ class SecurityStaffPortal(ctk.CTkFrame):
 
             action_panel,
 
-            "🛡  Security Center",
+            "Security Center",
 
             self.open_security_center,
 
@@ -1196,7 +1214,7 @@ class SecurityStaffPortal(ctk.CTkFrame):
 
             action_panel,
 
-            "🛠  My Assigned Complaints",
+            "My Assigned Complaints",
 
             self.open_my_complaints,
 
@@ -1210,7 +1228,7 @@ class SecurityStaffPortal(ctk.CTkFrame):
 
             action_panel,
 
-            "🕒  My Attendance",
+            "My Attendance",
 
             self.open_my_attendance,
 
@@ -1224,7 +1242,7 @@ class SecurityStaffPortal(ctk.CTkFrame):
 
             action_panel,
 
-            "🚨  Emergency Responses",
+            "Emergency Responses",
 
             self.open_emergency_responses,
 
@@ -1238,7 +1256,7 @@ class SecurityStaffPortal(ctk.CTkFrame):
 
             action_panel,
 
-            "📚  Society Documents",
+            "Society Documents",
 
             self.open_society_documents,
 
@@ -1341,45 +1359,37 @@ class SecurityStaffPortal(ctk.CTkFrame):
 
 
     def _action_button(
-
         self,
-
         parent,
-
         text,
-
         command,
-
-        foreground="#334155",
-
-        hover="#1E293B",
-
+        foreground="#FFFFFF",
+        hover="#F1F5F9",
     ):
+        fg_low = str(foreground or "").strip().lower()
+        if fg_low in {"#dc2626", "#ef4444", "#b91c1c"}:
+            bg, hov, txt, bw, bc = COLORS["danger"], COLORS["danger_hover"], "#FFFFFF", 0, COLORS["danger"]
+        elif fg_low in {"#0f172a", "#1e293b", "#4f46e5", "#0F172A"}:
+            bg, hov, txt, bw, bc = COLORS["primary"], COLORS["primary_hover"], "#FFFFFF", 0, COLORS["primary"]
+        else:
+            bg, hov, txt, bw, bc = COLORS["surface"], COLORS["surface_alt"], COLORS["text"], 1, COLORS["border"]
 
         button = ctk.CTkButton(
-
             parent,
-
             text=text,
-
             width=305,
-
-            height=max(46, SIZES["button_height"]),
-
+            height=max(42, SIZES["button_height"]),
             anchor="w",
-
             font=FONTS["button"],
-
-            fg_color=foreground,
-
-            hover_color=hover,
-
+            fg_color=bg,
+            hover_color=hov,
+            text_color=txt,
+            border_width=bw,
+            border_color=bc,
+            corner_radius=8,
             command=command,
-
         )
-
-        button.pack(padx=20, pady=6)
-
+        button.pack(padx=16, pady=4, fill="x")
         return button
 
 
@@ -1520,7 +1530,7 @@ class SecurityStaffPortal(ctk.CTkFrame):
 
             )
 
-            text = "📬  Staff Communications"
+            text = "Staff Communications"
 
 
 
@@ -1565,7 +1575,7 @@ class SecurityStaffPortal(ctk.CTkFrame):
 
             awaiting_manager = counts.get("AWAITING_MANAGER", 0)
 
-            text = "🚨  Emergency Responses"
+            text = "Emergency Responses"
 
 
 
@@ -1644,7 +1654,7 @@ class SecurityStaffPortal(ctk.CTkFrame):
 
             )
 
-            text = "📚  Society Documents"
+            text = "Society Documents"
 
 
 
@@ -1824,7 +1834,7 @@ class SecurityStaffPortal(ctk.CTkFrame):
 
         colors = {
 
-            "ASSIGNED": "#2563EB",
+            "ASSIGNED": "#0F172A",
 
             "ON_DUTY": "#16A34A",
 
