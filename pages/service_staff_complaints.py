@@ -22,6 +22,8 @@ from database.staff_work_visit_db import (
     submit_work_completion,
 )
 
+from pages.helpers.attachment_ui import attachment_available, open_attachment
+
 
 WORKER_TYPES = ("SECURITY", "SERVICE_STAFF")
 
@@ -129,7 +131,7 @@ class ServiceStaffComplaintsPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             heading,
-            text="🧰 My Assigned Complaints",
+            text="My Assigned Complaints",
             font=FONTS["page_title"],
             text_color=COLORS["text"],
         ).pack(anchor="w")
@@ -166,7 +168,7 @@ class ServiceStaffComplaintsPage(ctk.CTkFrame):
             command=self.refresh_page,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         ).pack(side="right", padx=5)
@@ -397,7 +399,7 @@ class ServiceStaffComplaintsPage(ctk.CTkFrame):
         if not complaints:
             ctk.CTkLabel(
                 self.list_frame,
-                text="🧰\n\nNo assigned complaints match this filter.",
+                text="\n\nNo assigned complaints match this filter.",
                 font=FONTS["body"],
                 justify="center",
                 text_color=COLORS["text"],
@@ -482,7 +484,7 @@ class ServiceStaffComplaintsPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             body,
-            text=f"⚡ Next Step: {worker_action[0]}",
+            text=f"Next Step: {worker_action[0]}",
             justify="left",
             anchor="w",
             font=FONTS["body_bold"],
@@ -635,15 +637,17 @@ class ServiceStaffComplaintsPage(ctk.CTkFrame):
             text_color=COLORS["text"],
         ).pack(fill="x", padx=15, pady=8, ipady=10)
 
-        if complaint[9] and os.path.exists(complaint[9]):
+        if complaint[9] and attachment_available(complaint[9], "complaint_attachment"):
             ctk.CTkButton(
                 scroll,
-                text="📎 Open Resident Attachment",
+                text="Open Resident Attachment",
                 width=210,
-                command=lambda path=complaint[9]: os.startfile(path),
+                command=lambda path=complaint[9]: open_attachment(
+                    path, "complaint_attachment", parent=window, title="Complaint Attachment"
+                ),
                 fg_color=COLORS["primary"],
                 hover_color=COLORS["primary_hover"],
-                text_color=COLORS["text"],
+                text_color="#FFFFFF",
                 font=FONTS["button"],
                 corner_radius=10,
                 height=SIZES["button_height"],
@@ -733,12 +737,12 @@ class ServiceStaffComplaintsPage(ctk.CTkFrame):
 
             ctk.CTkButton(
                 section,
-                text="✓ Accept Assignment",
+                text="Accept Assignment",
                 width=175,
                 command=accept_assignment,
                 fg_color=COLORS["primary"],
                 hover_color=COLORS["primary_hover"],
-                text_color=COLORS["text"],
+                text_color="#FFFFFF",
                 font=FONTS["button"],
                 corner_radius=10,
                 height=SIZES["button_height"],
@@ -786,12 +790,12 @@ class ServiceStaffComplaintsPage(ctk.CTkFrame):
 
             ctk.CTkButton(
                 section,
-                text="📍 I Arrived at the Flat",
+                text="I Arrived at the Flat",
                 width=195,
                 fg_color=COLORS["primary"],
                 hover_color=COLORS["primary_hover"],
                 command=arrive_at_flat,
-                text_color=COLORS["text"],
+                text_color="#FFFFFF",
                 font=FONTS["button"],
                 corner_radius=10,
                 height=SIZES["button_height"],
@@ -864,7 +868,7 @@ class ServiceStaffComplaintsPage(ctk.CTkFrame):
                 fg_color=COLORS["resident"],
                 hover_color=COLORS["resident_hover"],
                 command=begin_work,
-                text_color=COLORS["text"],
+                text_color="#FFFFFF",
                 font=FONTS["button"],
                 corner_radius=10,
                 height=SIZES["button_height"],
@@ -942,12 +946,12 @@ class ServiceStaffComplaintsPage(ctk.CTkFrame):
 
             ctk.CTkButton(
                 section,
-                text="✓ Submit Work to Manager",
+                text="Submit Work to Manager",
                 width=205,
                 fg_color=COLORS["success"],
                 hover_color=COLORS["success"],
                 command=submit_work,
-                text_color=COLORS["text"],
+                text_color="#FFFFFF",
                 font=FONTS["button"],
                 corner_radius=10,
                 height=SIZES["button_height"],
@@ -977,7 +981,7 @@ class ServiceStaffComplaintsPage(ctk.CTkFrame):
 
                 ctk.CTkButton(
                     section,
-                    text="🚪 Leave Flat",
+                    text="Leave Flat",
                     width=150,
                     fg_color=COLORS["warning"],
                     hover_color=COLORS["warning_hover"],
@@ -1026,7 +1030,7 @@ class ServiceStaffComplaintsPage(ctk.CTkFrame):
         elif complaint[10] == "RESOLVED" or work_status == "COMPLETED":
             ctk.CTkLabel(
                 section,
-                text="✅ The Manager approved this resolution.",
+                text="The Manager approved this resolution.",
                 text_color=COLORS["success"],
                 font=FONTS["body"],
             ).pack(anchor="w", padx=12, pady=(4, 12))
@@ -1123,7 +1127,7 @@ class ServiceStaffComplaintsPage(ctk.CTkFrame):
             command=add_update,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
             height=SIZES["button_height"],
