@@ -101,7 +101,7 @@ def create_incident_patrol_tables():
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS patrol_routes(
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                route_name TEXT NOT NULL UNIQUE,
+                route_name TEXT NOT NULL,
                 description TEXT,
                 estimated_minutes INTEGER DEFAULT 30,
                 status TEXT DEFAULT 'ACTIVE',
@@ -448,6 +448,16 @@ def add_patrol_route(route_name, description="", estimated_minutes=30, status="A
     try:
         if begin_operations(conn, 'patrol_routes') is None:
             raise PermissionError("Select an active society before this operation.")
+        cursor.execute(f"""
+         SELECT 1
+    FROM patrol_routes
+    WHERE {operations_condition('patrol_routes', 'patrol_routes')}
+      AND LOWER(TRIM(route_name)) = LOWER(TRIM(?))
+    LIMIT 1
+     """, (route_name,))
+
+        if cursor.fetchone():
+          raise ValueError("A patrol route with this name already exists in this society.")
         cursor.execute("""
             INSERT INTO patrol_routes(
                 route_name, description, estimated_minutes, status
@@ -513,6 +523,17 @@ def update_patrol_route(
         if begin_operations(conn, 'patrol_routes', route_id) is None:
             conn.rollback()
             return False
+        cursor.execute(f"""
+    SELECT 1
+    FROM patrol_routes
+    WHERE {operations_condition('patrol_routes', 'patrol_routes')}
+      AND LOWER(TRIM(route_name)) = LOWER(TRIM(?))
+      AND id != ?
+    LIMIT 1
+""", (route_name, route_id))
+
+        if cursor.fetchone():
+         raise ValueError("A patrol route with this name already exists in this society.")
         cursor.execute("""
             UPDATE patrol_routes
             SET route_name = ?, description = ?, estimated_minutes = ?,
