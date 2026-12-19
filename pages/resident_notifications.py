@@ -197,7 +197,7 @@ def show_resident_notifications(main_frame, resident):
 
     ctk.CTkLabel(
         heading_group,
-        text="🔔 My Notifications",
+        text="My Notifications",
         font=FONTS["page_title"],
         text_color=COLORS["text"],
     ).pack(anchor="w")
@@ -253,7 +253,7 @@ def show_resident_notifications(main_frame, resident):
         command=go_back,
         fg_color=COLORS["primary"],
         hover_color=COLORS["primary_hover"],
-        text_color=COLORS["text"],
+        text_color="#FFFFFF",
         font=FONTS["button"],
         corner_radius=10,
     ).pack(side="left", padx=(12, 6), pady=12)
@@ -631,7 +631,7 @@ def show_resident_notifications(main_frame, resident):
         if not is_read:
             ctk.CTkButton(
                 button_frame,
-                text="✓ Mark as Read",
+                text="Mark as Read",
                 width=130,
                 height=SIZES["button_height"],
                 fg_color=GREEN,
@@ -644,7 +644,7 @@ def show_resident_notifications(main_frame, resident):
 
         ctk.CTkButton(
             button_frame,
-            text="🗑 Delete",
+            text="Delete",
             width=100,
             height=SIZES["button_height"],
             fg_color=RED,
@@ -735,7 +735,7 @@ def show_resident_notifications(main_frame, resident):
             command=lambda value=filter_name: render_notifications(value),
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         )
@@ -759,7 +759,7 @@ def show_resident_notifications(main_frame, resident):
 
     ctk.CTkButton(
         action_frame,
-        text="🗑 Clear Read",
+        text="Clear Read",
         width=115,
         height=SIZES["button_height"],
         fg_color=RED,
@@ -772,7 +772,7 @@ def show_resident_notifications(main_frame, resident):
 
     ctk.CTkButton(
         action_frame,
-        text="✓ Mark All Read",
+        text="Mark All Read",
         width=125,
         height=SIZES["button_height"],
         fg_color=GREEN,
