@@ -36,6 +36,11 @@ from database.security_staff_account_db import (
 from database.society_admin_account_db import (
     safe_log_current_admin_activity,
 )
+from database.attachment_scope import (
+    remove_society_attachment,
+    resolve_society_attachment,
+    store_society_attachment,
+)
 from database.service_staff_db import (
     SERVICE_STAFF_TYPES,
     activate_service_staff,
@@ -93,57 +98,39 @@ def _project_relative_path(path):
     return absolute_path
 
 
-def _resolve_path(path):
-    """Resolve a stored relative or absolute image path."""
+def _resolve_path(path, category):
+    """Resolve a staff photo only inside this society's managed folders."""
     if not path:
         return ""
-
-    if os.path.isabs(path):
-        return path
-
-    return os.path.join(PROJECT_ROOT, path)
+    categories = [category, "staff_registration_upload"]
+    for item in categories:
+        try:
+            return str(resolve_society_attachment(path, item, require_exists=True))
+        except (PermissionError, FileNotFoundError, ValueError, OSError):
+            continue
+    return ""
 
 
 def _copy_staff_photo(source_path, staff_name):
-    """Copy the selected image into the project's managed photo folder."""
-    if not source_path:
-        return ""
-
-    if not os.path.isfile(source_path):
-        raise ValueError("Selected staff photo does not exist.")
-
-    extension = os.path.splitext(source_path)[1].lower()
-
-    if extension not in (".jpg", ".jpeg", ".png", ".webp", ".bmp"):
-        raise ValueError("Please select a JPG, JPEG, PNG, WEBP, or BMP image.")
-
-    os.makedirs(STAFF_PHOTO_DIR, exist_ok=True)
-
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-    filename = f"{_safe_filename(staff_name)}_{timestamp}{extension}"
-    destination = os.path.join(STAFF_PHOTO_DIR, filename)
-
-    shutil.copy2(source_path, destination)
-    return _project_relative_path(destination)
+    """Copy a security-staff image into the selected society's photo folder."""
+    return store_society_attachment(
+        source_path,
+        "security_staff_photo",
+        prefix=_safe_filename(staff_name),
+        allowed_extensions=(".jpg", ".jpeg", ".png", ".webp", ".bmp"),
+        max_bytes=10 * 1024 * 1024,
+    )
 
 
 def _copy_service_staff_photo(source_path, staff_name):
-    """Copy a Service Staff photo into its managed project folder."""
-    if not source_path:
-        return ""
-    if not os.path.isfile(source_path):
-        raise ValueError("Selected staff photo does not exist.")
-
-    extension = os.path.splitext(source_path)[1].lower()
-    if extension not in (".jpg", ".jpeg", ".png", ".webp", ".bmp"):
-        raise ValueError("Please select a JPG, JPEG, PNG, WEBP, or BMP image.")
-
-    os.makedirs(SERVICE_PHOTO_DIR, exist_ok=True)
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-    filename = f"{_safe_filename(staff_name)}_{timestamp}{extension}"
-    destination = os.path.join(SERVICE_PHOTO_DIR, filename)
-    shutil.copy2(source_path, destination)
-    return _project_relative_path(destination)
+    """Copy a service-staff image into the selected society's photo folder."""
+    return store_society_attachment(
+        source_path,
+        "service_staff_photo",
+        prefix=_safe_filename(staff_name),
+        allowed_extensions=(".jpg", ".jpeg", ".png", ".webp", ".bmp"),
+        max_bytes=10 * 1024 * 1024,
+    )
 
 
 class SecurityStaffPage(ctk.CTkFrame):
@@ -178,7 +165,7 @@ class SecurityStaffPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             heading_group,
-            text="🛡 Security Staff Management",
+            text="Security Staff Management",
             font=FONTS["page_title"],
             text_color=COLORS["text"],
         ).pack(anchor="w")
@@ -206,7 +193,7 @@ class SecurityStaffPage(ctk.CTkFrame):
             self.statistics_frame,
             "Total Staff",
             "0",
-            "#2563EB",
+            "#0F172A",
         )
         self.active_label = self._create_stat_card(
             self.statistics_frame,
@@ -441,7 +428,9 @@ class SecurityStaffPage(ctk.CTkFrame):
         self.show_photo_preview(selected)
 
     def show_photo_preview(self, path):
-        resolved = _resolve_path(path)
+        resolved = _resolve_path(path, "security_staff_photo")
+        if not resolved and self.selected_photo_source and os.path.abspath(path) == os.path.abspath(self.selected_photo_source):
+            resolved = path if os.path.isfile(path) else ""
 
         if not resolved or not os.path.isfile(resolved):
             self.photo_image = None
@@ -546,12 +535,12 @@ class SecurityStaffPage(ctk.CTkFrame):
 
         except Exception as error:
             if copied_photo:
-                copied_path = _resolve_path(copied_photo)
                 try:
-                    if os.path.isfile(copied_path):
-                        os.remove(copied_path)
-                except OSError:
-                    pass
+                    remove_society_attachment(
+                        copied_photo, "security_staff_photo"
+                    )
+                except Exception as cleanup_error:
+                    print("Security staff photo cleanup error:", cleanup_error)
 
             messagebox.showerror("Unable to Save", str(error))
 
@@ -593,9 +582,9 @@ class SecurityStaffPage(ctk.CTkFrame):
 
         self.form_title.configure(text=f"Edit Staff #{staff_id}")
         self.save_button.configure(
-            text="✓ Update Staff",
-            fg_color="#2563EB",
-            hover_color="#1D4ED8",
+            text="Update Staff",
+            fg_color="#0F172A",
+            hover_color="#1E293B",
         )
         self.show_photo_preview(self.existing_photo_path)
 
@@ -685,12 +674,12 @@ class SecurityStaffPage(ctk.CTkFrame):
 
         photo_label = ctk.CTkLabel(
             image_frame,
-            text="👮",
+            text="",
             font=("Segoe UI Emoji", 32),
         )
         photo_label.pack(fill="both", expand=True)
 
-        resolved_photo = _resolve_path(photo)
+        resolved_photo = _resolve_path(photo, "security_staff_photo")
         if resolved_photo and os.path.isfile(resolved_photo):
             try:
                 with Image.open(resolved_photo) as source_image:
@@ -753,8 +742,8 @@ class SecurityStaffPage(ctk.CTkFrame):
             text="Account",
             width=92,
             height=31,
-            fg_color="#7C3AED",
-            hover_color="#6D28D9",
+            fg_color="#0F172A",
+            hover_color="#1E293B",
             command=lambda sid=staff_id, staff_name=name: self.manage_staff_account(
                 sid,
                 staff_name,
@@ -826,7 +815,7 @@ class SecurityStaffPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             window,
-            text="🔐 Security Staff Login Account",
+            text="Security Staff Login Account",
             font=("Segoe UI", 23, "bold"),
         ).pack(pady=(22, 5))
 
@@ -1233,8 +1222,8 @@ class SecurityStaffPage(ctk.CTkFrame):
             text="Lock",
             width=85,
             height=35,
-            fg_color="#7C3AED",
-            hover_color="#6D28D9",
+            fg_color="#0F172A",
+            hover_color="#1E293B",
             command=lambda: change_account_status("LOCKED"),
         ).pack(side="left", padx=3)
 
@@ -1415,7 +1404,7 @@ class ServiceStaffPage(ctk.CTkFrame):
         header.pack(fill="x", padx=20, pady=(15, 5))
         ctk.CTkLabel(
             header,
-            text="🧰 Service Staff Management",
+            text="Service Staff Management",
             font=FONTS["page_title"],
             text_color=COLORS["text"],
         ).pack(side="left")
@@ -1426,7 +1415,7 @@ class ServiceStaffPage(ctk.CTkFrame):
     def _build_statistics(self):
         frame = ctk.CTkFrame(self, fg_color="transparent")
         frame.pack(fill="x", padx=15, pady=5)
-        self.total_label = self._stat_card(frame, "Total", "0", "#3B82F6")
+        self.total_label = self._stat_card(frame, "Total", "0", "#4F46E5")
         self.active_label = self._stat_card(frame, "Active", "0", "#22C55E")
         self.inactive_label = self._stat_card(frame, "Inactive", "0", "#EF4444")
 
@@ -1579,7 +1568,9 @@ class ServiceStaffPage(ctk.CTkFrame):
             self.show_photo_preview(path)
 
     def show_photo_preview(self, path):
-        resolved = _resolve_path(path)
+        resolved = _resolve_path(path, "service_staff_photo")
+        if not resolved and self.selected_photo_source and os.path.abspath(path) == os.path.abspath(self.selected_photo_source):
+            resolved = path if os.path.isfile(path) else ""
         if not resolved or not os.path.isfile(resolved):
             self.photo_label.configure(image=None, text="Photo unavailable")
             self.photo_image = None
@@ -1609,11 +1600,13 @@ class ServiceStaffPage(ctk.CTkFrame):
             return
 
         photo = self.existing_photo_path
+        copied_photo = ""
         try:
             if self.selected_photo_source:
-                photo = _copy_service_staff_photo(
+                copied_photo = _copy_service_staff_photo(
                     self.selected_photo_source, name
                 )
+                photo = copied_photo
 
             if self.selected_staff_id is None:
                 staff_id = add_service_staff(
@@ -1643,6 +1636,13 @@ class ServiceStaffPage(ctk.CTkFrame):
             self.reset_form()
             self.load_staff()
         except Exception as error:
+            if copied_photo:
+                try:
+                    remove_society_attachment(
+                        copied_photo, "service_staff_photo"
+                    )
+                except Exception as cleanup_error:
+                    print("Service staff photo cleanup error:", cleanup_error)
             messagebox.showerror("Save Failed", str(error))
 
     def edit_staff(self, staff_id):
@@ -1714,10 +1714,10 @@ class ServiceStaffPage(ctk.CTkFrame):
         card.pack(fill="x", padx=7, pady=6)
 
         photo_label = ctk.CTkLabel(
-            card, text="🧰", width=70, font=("Segoe UI Emoji", 27)
+            card, text="", width=70, font=("Segoe UI Emoji", 27)
         )
         photo_label.pack(side="left", padx=10, pady=10)
-        resolved = _resolve_path(photo)
+        resolved = _resolve_path(photo, "service_staff_photo")
         if resolved and os.path.isfile(resolved):
             try:
                 with Image.open(resolved) as source:
@@ -1777,7 +1777,7 @@ class ServiceStaffPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             window,
-            text=f"🔐 {staff_name}",
+            text=f"{staff_name}",
             font=("Segoe UI", 22, "bold"),
         ).pack(pady=(22, 5))
 
@@ -2014,7 +2014,7 @@ class SocietyStaffManagementPage(ctk.CTkFrame):
         header.pack(fill="x", padx=22, pady=(16, 4))
         ctk.CTkLabel(
             header,
-            text="👥 Society Staff Management",
+            text="Society Staff Management",
             font=FONTS["page_title"],
             text_color=COLORS["text"],
         ).pack(anchor="w")
