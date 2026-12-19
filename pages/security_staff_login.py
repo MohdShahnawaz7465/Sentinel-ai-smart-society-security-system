@@ -15,6 +15,7 @@ import customtkinter as ctk
 from ui.theme import COLORS, FONTS, SIZES
 from tkinter import filedialog, messagebox
 
+from database.attachment_scope import remove_society_attachment, store_society_attachment
 from database.create_database import get_connection
 from database.security_staff_account_db import (
     create_security_staff_account_table,
@@ -112,7 +113,7 @@ class SecurityStaffLoginPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             brand_content,
-            text="🛡",
+            text="",
             font=("Segoe UI Emoji", 70),
             text_color=COLORS["text"],
         ).pack(pady=(0, 10))
@@ -173,7 +174,7 @@ class SecurityStaffLoginPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             content,
-            text="👥 Society Staff Login",
+            text="Society Staff Login",
             font=FONTS["page_title"],
             text_color=COLORS["text"],
         ).pack(pady=(0, 6))
@@ -270,7 +271,7 @@ class SecurityStaffLoginPage(ctk.CTkFrame):
             command=self.login,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             corner_radius=10,
         )
         self.login_button.pack(pady=(5, 10))
@@ -290,14 +291,14 @@ class SecurityStaffLoginPage(ctk.CTkFrame):
 
         ctk.CTkButton(
             content,
-            text="📝 Request New Registration",
+            text="Request New Registration",
             width=350,
             height=SIZES["button_height"],
             fg_color=COLORS["staff"],
             hover_color=COLORS["staff_hover"],
             font=FONTS["button"],
             command=self.open_registration_request,
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             corner_radius=10,
         ).pack(pady=(0, 9))
 
@@ -727,7 +728,7 @@ class StaffRegistrationRequestPage(ctk.CTkFrame):
 
         ctk.CTkLabel(
             card,
-            text="📝 Society Staff Registration Request",
+            text="Society Staff Registration Request",
             font=FONTS["page_title"],
             text_color=COLORS["text"],
         ).pack(pady=(28, 6))
@@ -883,7 +884,7 @@ class StaffRegistrationRequestPage(ctk.CTkFrame):
             command=self.submit_request,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             corner_radius=10,
         )
         self.submit_button.pack(side="left", padx=8)
@@ -963,7 +964,7 @@ class StaffRegistrationRequestPage(ctk.CTkFrame):
             command=command,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         ).pack(side="right", padx=(8, 0))
@@ -1036,34 +1037,29 @@ class StaffRegistrationRequestPage(ctk.CTkFrame):
     def _copy_upload(source_path, phone, file_role):
         if not source_path:
             return ""
-        if not os.path.isfile(source_path):
-            raise ValueError(f"Selected {file_role} file no longer exists.")
-
-        safe_phone = "".join(ch for ch in phone if ch.isdigit()) or "unknown"
-        target_dir = os.path.join(REGISTRATION_UPLOAD_DIR, safe_phone)
-        os.makedirs(target_dir, exist_ok=True)
-
-        extension = os.path.splitext(source_path)[1].lower()
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-        destination = os.path.join(
-            target_dir,
-            f"{file_role}_{timestamp}{extension}",
+        role = str(file_role or "upload").strip().lower()
+        extensions = (
+            (".jpg", ".jpeg", ".png", ".webp", ".bmp")
+            if role == "photo"
+            else (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".pdf")
         )
-        shutil.copy2(source_path, destination)
-        return os.path.relpath(destination, PROJECT_ROOT)
+        safe_phone = "".join(ch for ch in str(phone or "") if ch.isdigit()) or "unknown"
+        return store_society_attachment(
+            source_path,
+            "staff_registration_upload",
+            prefix=f"{role}_{safe_phone}",
+            allowed_extensions=extensions,
+            max_bytes=10 * 1024 * 1024,
+        )
 
     @staticmethod
     def _remove_copied_files(paths):
         for path in paths:
             if not path:
                 continue
-            absolute_path = (
-                path if os.path.isabs(path) else os.path.join(PROJECT_ROOT, path)
-            )
             try:
-                if os.path.isfile(absolute_path):
-                    os.remove(absolute_path)
-            except OSError as error:
+                remove_society_attachment(path, "staff_registration_upload")
+            except Exception as error:
                 print("Registration upload cleanup error:", error)
 
     def submit_request(self):
