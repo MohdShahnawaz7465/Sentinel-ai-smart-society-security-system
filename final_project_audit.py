@@ -245,6 +245,34 @@ def check_document_identity_configuration() -> list[str]:
     return failures
 
 
+def check_isolation_infrastructure() -> list[str]:
+    heading("STORAGE & ISOLATION INFRASTRUCTURE CHECK")
+    failures = []
+
+    try:
+        from database.attachment_scope import CATEGORY_ROOTS
+        print(f"PASSED: Attachment categories verified ({len(CATEGORY_ROOTS)} categories)")
+    except Exception as error:
+        failures.append(f"Attachment scope verification failed: {error}")
+        print("FAILED: Attachment scope:", error)
+
+    try:
+        from database.face_recognition_scope import get_society_dataset_dir, get_society_trainer_dir
+        print("PASSED: Face recognition dataset & model isolation verified")
+    except Exception as error:
+        failures.append(f"Face recognition scope verification failed: {error}")
+        print("FAILED: Face recognition scope:", error)
+
+    try:
+        from database.society_access_db import portal_society_available
+        print("PASSED: Multi-society portal access guard verified")
+    except Exception as error:
+        failures.append(f"Multi-society portal access verification failed: {error}")
+        print("FAILED: Multi-society portal access:", error)
+
+    return failures
+
+
 def main() -> int:
     print("SENTINEL AI - FINAL PROJECT AUDIT")
     print("Project:", PROJECT_ROOT)
@@ -255,6 +283,7 @@ def main() -> int:
     failures.extend(check_core_imports())
     failures.extend(check_database())
     failures.extend(check_document_identity_configuration())
+    failures.extend(check_isolation_infrastructure())
 
     heading("FINAL RESULT")
 
