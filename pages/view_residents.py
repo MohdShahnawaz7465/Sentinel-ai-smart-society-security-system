@@ -13,6 +13,7 @@ from database.resident_db import (
     active_resident_count,
     get_resident_by_id
 )
+from ui.theme import configure_treeview_style
 
 
 # ========================================================
@@ -51,7 +52,7 @@ class ViewResidents(ctk.CTkFrame):
 
         title = ctk.CTkLabel(
             self,
-            text="🏠 Resident Management",
+            text="Resident Management",
             font=("Segoe UI", 28, "bold")
         )
 
@@ -86,29 +87,29 @@ class ViewResidents(ctk.CTkFrame):
 
         ctk.CTkButton(
             top_frame,
-            text="🔍 Search",
+            text="Search",
             width=120,
             command=self.search_data
         ).pack(side="left", padx=5)
 
         ctk.CTkButton(
             top_frame,
-            text="🔄 Refresh",
+            text="Refresh",
             width=120,
             command=self.load_data
         ).pack(side="left", padx=5)
 
         ctk.CTkButton(
             top_frame,
-            text="✏ Edit",
+            text="Edit",
             width=120,
-            fg_color="#2563eb",
+            fg_color="#0F172A",
             command=self.edit_selected
         ).pack(side="left", padx=5)
 
         ctk.CTkButton(
             top_frame,
-            text="🗑 Delete",
+            text="Delete",
             width=120,
             fg_color="#dc2626",
             hover_color="#b91c1c",
@@ -141,7 +142,7 @@ class ViewResidents(ctk.CTkFrame):
 
         self.active_label = ctk.CTkLabel(
             stats_frame,
-            text="🟢 Active : 0",
+            text="Active : 0",
             font=("Segoe UI", 15, "bold")
         )
 
@@ -152,7 +153,7 @@ class ViewResidents(ctk.CTkFrame):
 
         self.inactive_label = ctk.CTkLabel(
             stats_frame,
-            text="🔴 Inactive : 0",
+            text="Inactive : 0",
             font=("Segoe UI", 15, "bold")
         )
 
@@ -163,7 +164,7 @@ class ViewResidents(ctk.CTkFrame):
 
         self.pending_label = ctk.CTkLabel(
             stats_frame,
-            text="🟡 Pending : 0",
+            text="Pending : 0",
             font=("Segoe UI", 15, "bold")
         )
 
@@ -209,6 +210,8 @@ class ViewResidents(ctk.CTkFrame):
             "Vehicle",
             "Status"
         )
+
+        configure_treeview_style(ttk.Style(self))
 
         self.tree = ttk.Treeview(
             tree_frame,
@@ -274,7 +277,7 @@ class ViewResidents(ctk.CTkFrame):
 
         self.photo_preview = ctk.CTkLabel(
             preview_frame,
-            text="📷\nNo Photo",
+            text="\nNo Photo",
             width=220,
             height=220
         )
@@ -374,19 +377,19 @@ class ViewResidents(ctk.CTkFrame):
         )
 
         self.total_label.configure(
-            text=f"👥 Total Residents : {total}"
+            text=f"Total Residents : {total}"
         )
 
         self.active_label.configure(
-            text=f"🟢 Active : {active}"
+            text=f"Active : {active}"
         )
 
         self.inactive_label.configure(
-            text=f"🔴 Inactive : {inactive}"
+            text=f"Inactive : {inactive}"
         )
 
         self.pending_label.configure(
-            text=f"🟡 Pending : {pending}"
+            text=f"Pending : {pending}"
         )
 
     # ====================================================
@@ -486,7 +489,7 @@ class ViewResidents(ctk.CTkFrame):
 
             self.photo_preview.configure(
                 image=None,
-                text="📷\nNo Photo"
+                text="\nNo Photo"
             )
 
             self.photo_preview.image = None
@@ -516,7 +519,7 @@ class ViewResidents(ctk.CTkFrame):
 
         ctk.CTkLabel(
             details,
-            text="🏠 Resident Details",
+            text="Resident Details",
             font=("Segoe UI", 26, "bold")
         ).pack(pady=20)
 
@@ -526,7 +529,7 @@ class ViewResidents(ctk.CTkFrame):
 
         preview = ctk.CTkLabel(
             details,
-            text="📷\nNo Photo",
+            text="\nNo Photo",
             width=180,
             height=180
         )
@@ -611,7 +614,7 @@ class ViewResidents(ctk.CTkFrame):
 
         ctk.CTkButton(
             button_frame,
-            text="✏ Edit",
+            text="Edit",
             width=160,
             command=lambda: [
                 details.destroy(),
@@ -624,7 +627,7 @@ class ViewResidents(ctk.CTkFrame):
 
         ctk.CTkButton(
             button_frame,
-            text="❌ Close",
+            text="Close",
             width=160,
             fg_color="#dc2626",
             hover_color="#b91c1c",
@@ -825,7 +828,7 @@ class ViewResidents(ctk.CTkFrame):
 
 if __name__ == "__main__":
 
-    ctk.set_appearance_mode("dark")
+    ctk.set_appearance_mode("light")
     ctk.set_default_color_theme("blue")
 
     app = ctk.CTk()
