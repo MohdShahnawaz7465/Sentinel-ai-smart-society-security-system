@@ -309,7 +309,7 @@ def show_visitors_page(main_frame, clear_main_frame, refresh_dashboard):
 
         except Exception as error:
             status_label.configure(
-                text="❌ Visitor registration failed", text_color=COLORS["danger"]
+                text="Visitor registration failed", text_color=COLORS["danger"]
             )
 
             messagebox.showerror("Registration Error", str(error))
@@ -317,7 +317,7 @@ def show_visitors_page(main_frame, clear_main_frame, refresh_dashboard):
 
         if not visitor_id:
             status_label.configure(
-                text="❌ Visitor already exists or details are invalid",
+                text="Visitor already exists or details are invalid",
                 text_color=COLORS["danger"],
             )
             return
@@ -326,7 +326,7 @@ def show_visitors_page(main_frame, clear_main_frame, refresh_dashboard):
         if visitor_type in permanent_face_types:
 
             status_label.configure(
-                text=f"📷 Capturing face for {visitor_name}...",
+                text=f"Capturing face for {visitor_name}...",
                 text_color=COLORS["warning"],
             )
             main_frame.update_idletasks()
@@ -345,7 +345,7 @@ def show_visitors_page(main_frame, clear_main_frame, refresh_dashboard):
             if result.returncode != 0:
                 update_visitor_status(visitor_id, "Pending")
                 status_label.configure(
-                    text="❌ Face capture was not completed",
+                    text="Face capture was not completed",
                     text_color=COLORS["danger"],
                 )
                 return
@@ -377,7 +377,7 @@ def show_visitors_page(main_frame, clear_main_frame, refresh_dashboard):
                 # -------------------------------------------------
 
                 status_label.configure(
-                    text="🧠 Training face recognition model...",
+                    text="Training face recognition model...",
                     text_color=COLORS["warning"],
                 )
 
@@ -392,7 +392,7 @@ def show_visitors_page(main_frame, clear_main_frame, refresh_dashboard):
                     update_visitor_status(visitor_id, "Pending")
 
                     status_label.configure(
-                        text="❌ Face model training failed",
+                        text="Face model training failed",
                         text_color=COLORS["danger"],
                     )
 
@@ -409,7 +409,7 @@ def show_visitors_page(main_frame, clear_main_frame, refresh_dashboard):
                 print("Face Registry Error:", e)
 
                 status_label.configure(
-                    text="❌ Unable to register visitor face",
+                    text="Unable to register visitor face",
                     text_color=COLORS["danger"],
                 )
 
@@ -424,7 +424,7 @@ def show_visitors_page(main_frame, clear_main_frame, refresh_dashboard):
 
         except Exception as error:
             status_label.configure(
-                text="❌ Unable to create resident approval request",
+                text="Unable to create resident approval request",
                 text_color=COLORS["danger"],
             )
 
@@ -478,12 +478,12 @@ def show_visitors_page(main_frame, clear_main_frame, refresh_dashboard):
             else:
                 guest_pass = consumed_pass_on(conn, visitor_id)
             if guest_pass is None:
-                status_label.configure(text="❌ Guest entry has not been finalized", text_color=COLORS["danger"])
+                status_label.configure(text="Guest entry has not been finalized", text_color=COLORS["danger"])
                 return
             guest_pass_id = guest_pass[0]
             flat_number = guest_pass[5]
         except Exception as error:
-            status_label.configure(text=f"❌ Guest entry confirmation failed: {error}", text_color=COLORS["danger"])
+            status_label.configure(text=f"Guest entry confirmation failed: {error}", text_color=COLORS["danger"])
             return
         finally:
             conn.close()
@@ -519,7 +519,7 @@ def show_visitors_page(main_frame, clear_main_frame, refresh_dashboard):
             print("Guest entry notification error:", error)
 
         status_label.configure(
-            text=f"✅ {visitor_name} entered successfully", text_color=COLORS["success"]
+            text=f"{visitor_name} entered successfully", text_color=COLORS["success"]
         )
 
         refresh_dashboard()
@@ -537,7 +537,7 @@ def show_visitors_page(main_frame, clear_main_frame, refresh_dashboard):
             visitor_id = int(visitor_id)
         except (TypeError, ValueError):
             status_label.configure(
-                text="❌ QR code does not contain a valid visitor ID",
+                text="QR code does not contain a valid visitor ID",
                 text_color=COLORS["danger"],
             )
             return
@@ -546,7 +546,7 @@ def show_visitors_page(main_frame, clear_main_frame, refresh_dashboard):
 
         if visitor is None:
             status_label.configure(
-                text="❌ Visitor Not Found", text_color=COLORS["danger"]
+                text="Visitor Not Found", text_color=COLORS["danger"]
             )
             return
 
@@ -556,14 +556,14 @@ def show_visitors_page(main_frame, clear_main_frame, refresh_dashboard):
 
         if registration_status != "registered":
             status_label.configure(
-                text="❌ Visitor registration is incomplete",
+                text="Visitor registration is incomplete",
                 text_color=COLORS["danger"],
             )
             return
 
         if approval_status != "APPROVED":
             status_label.configure(
-                text=f"❌ Resident approval is {approval_status}",
+                text=f"Resident approval is {approval_status}",
                 text_color=COLORS["danger"],
             )
             return
@@ -576,7 +576,7 @@ def show_visitors_page(main_frame, clear_main_frame, refresh_dashboard):
 
         if guest_pass is None:
             status_label.configure(
-                text="❌ Guest Pass not found", text_color=COLORS["danger"]
+                text="Guest Pass not found", text_color=COLORS["danger"]
             )
             return
 
@@ -584,25 +584,25 @@ def show_visitors_page(main_frame, clear_main_frame, refresh_dashboard):
 
         if guest_pass[6]:
             status_label.configure(
-                text="❌ Guest Pass has expired", text_color=COLORS["danger"]
+                text="Guest Pass has expired", text_color=COLORS["danger"]
             )
             return
 
         if pass_status == "REVOKED":
             status_label.configure(
-                text="❌ Guest Pass has been revoked", text_color=COLORS["danger"]
+                text="Guest Pass has been revoked", text_color=COLORS["danger"]
             )
             return
 
         if pass_status == "USED":
             status_label.configure(
-                text="❌ Guest Pass has already been used", text_color=COLORS["danger"]
+                text="Guest Pass has already been used", text_color=COLORS["danger"]
             )
             return
 
         if pass_status != "ACTIVE":
             status_label.configure(
-                text=f"❌ Guest Pass is not active ({pass_status})",
+                text=f"Guest Pass is not active ({pass_status})",
                 text_color=COLORS["danger"],
             )
             return
@@ -622,7 +622,7 @@ def show_visitors_page(main_frame, clear_main_frame, refresh_dashboard):
         command=on_register_click,
         fg_color=COLORS["primary"],
         hover_color=COLORS["primary_hover"],
-        text_color=COLORS["text"],
+        text_color="#FFFFFF",
         font=FONTS["button"],
         corner_radius=10,
         height=SIZES["button_height"],
@@ -637,7 +637,7 @@ def show_visitors_page(main_frame, clear_main_frame, refresh_dashboard):
         ),
         fg_color=COLORS["primary"],
         hover_color=COLORS["primary_hover"],
-        text_color=COLORS["text"],
+        text_color="#FFFFFF",
         font=FONTS["button"],
         corner_radius=10,
         height=SIZES["button_height"],
@@ -646,13 +646,13 @@ def show_visitors_page(main_frame, clear_main_frame, refresh_dashboard):
 
     approval_btn = ctk.CTkButton(
         actions,
-        text="🚪 Visitor Request Monitor",
+        text="Visitor Request Monitor",
         width=220,
         height=SIZES["button_height"],
         command=lambda: show_visitor_approvals(main_frame),
         fg_color=COLORS["primary"],
         hover_color=COLORS["primary_hover"],
-        text_color=COLORS["text"],
+        text_color="#FFFFFF",
         font=FONTS["button"],
         corner_radius=10,
     )
@@ -660,13 +660,13 @@ def show_visitors_page(main_frame, clear_main_frame, refresh_dashboard):
 
     scan_btn = ctk.CTkButton(
         actions,
-        text="📷 Scan QR",
+        text="Scan QR",
         width=220,
         height=SIZES["button_height"],
         fg_color=COLORS["primary"],
         hover_color=COLORS["primary_hover"],
         command=open_qr_scanner,
-        text_color=COLORS["text"],
+        text_color="#FFFFFF",
         font=FONTS["button"],
         corner_radius=10,
     )
