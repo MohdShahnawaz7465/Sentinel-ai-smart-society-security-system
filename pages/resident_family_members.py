@@ -249,7 +249,7 @@ def show_resident_family_members(
 
     title = ctk.CTkLabel(
         main_frame,
-        text="👨‍👩‍👧 My Family Members",
+        text="My Family Members",
         font=FONTS["page_title"],
         text_color=COLORS["text"],
     )
@@ -291,7 +291,7 @@ def show_resident_family_members(
         ),
         fg_color=COLORS["primary"],
         hover_color=COLORS["primary_hover"],
-        text_color=COLORS["text"],
+        text_color="#FFFFFF",
         font=FONTS["button"],
         corner_radius=10,
     )
@@ -303,13 +303,13 @@ def show_resident_family_members(
 
     add_btn = ctk.CTkButton(
         page_actions,
-        text="➕ Add Family Member",
+        text="Add Family Member",
         width=210,
         height=SIZES["button_height"],
         fg_color=COLORS["success"],
         hover_color=COLORS["success"],
         command=add_member,
-        text_color=COLORS["text"],
+        text_color="#FFFFFF",
         font=FONTS["button"],
         corner_radius=10,
     )
@@ -433,14 +433,14 @@ def show_resident_family_members(
 
                 ctk.CTkLabel(
                     photo_frame,
-                    text="👤",
+                    text="",
                     font=FONTS["page_title"],
                     text_color=COLORS["text"],
                 ).pack()
         else:
             ctk.CTkLabel(
                 photo_frame,
-                text="👤",
+                text="",
                 font=FONTS["page_title"],
                 text_color=COLORS["text"],
             ).pack()
@@ -465,7 +465,7 @@ def show_resident_family_members(
 
         ctk.CTkLabel(
             info_frame,
-            text=f"👤 {name}",
+            text=f"{name}",
             font=FONTS["section_title"],
             text_color=COLORS["text"],
         ).pack(
@@ -528,7 +528,7 @@ def show_resident_family_members(
 
         ctk.CTkButton(
             actions_frame,
-            text="✏️ Edit",
+            text="Edit",
             width=155,
             height=SIZES["button_height"],
             command=lambda selected_id=member_id: (
@@ -536,7 +536,7 @@ def show_resident_family_members(
             ),
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         ).pack(pady=4)
@@ -555,14 +555,14 @@ def show_resident_family_members(
             command=lambda selected_id=member_id: (
                 enroll_member_face(selected_id)
             ),
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         ).pack(pady=4)
 
         ctk.CTkButton(
             actions_frame,
-            text="🗑️ Delete",
+            text="Delete",
             width=155,
             height=SIZES["button_height"],
             fg_color=COLORS["danger"],
@@ -570,7 +570,7 @@ def show_resident_family_members(
             command=lambda selected_id=member_id: (
                 delete_member(selected_id)
             ),
-            text_color=COLORS["text"],
+            text_color="#FFFFFF",
             font=FONTS["button"],
             corner_radius=10,
         ).pack(pady=4)
