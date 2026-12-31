@@ -26,6 +26,9 @@ class PortalSelector(ctk.CTkFrame):
         security_staff_callback,
         exit_callback=None,
         manager_setup_required=False,
+        demo_manager_callback=None,
+        demo_resident_callback=None,
+        demo_staff_callback=None,
     ):
         super().__init__(parent, fg_color=COLORS["app_bg"])
 
@@ -35,6 +38,9 @@ class PortalSelector(ctk.CTkFrame):
         self.security_staff_callback = security_staff_callback
         self.exit_callback = exit_callback
         self.manager_setup_required = bool(manager_setup_required)
+        self.demo_manager_callback = demo_manager_callback
+        self.demo_resident_callback = demo_resident_callback
+        self.demo_staff_callback = demo_staff_callback
 
         self._validate_callbacks()
         self._build_page()
@@ -242,6 +248,7 @@ class PortalSelector(ctk.CTkFrame):
             accent=COLORS["manager"],
             hover=COLORS["manager_hover"],
             command=self._open_manager,
+            demo_command=self.demo_manager_callback,
         )
 
         self._create_portal_card(
@@ -260,6 +267,7 @@ class PortalSelector(ctk.CTkFrame):
             accent=COLORS["resident"],
             hover=COLORS["resident_hover"],
             command=self._open_resident,
+            demo_command=self.demo_resident_callback,
         )
 
         self._create_portal_card(
@@ -278,6 +286,7 @@ class PortalSelector(ctk.CTkFrame):
             accent=COLORS["staff"],
             hover=COLORS["staff_hover"],
             command=self._open_security_staff,
+            demo_command=self.demo_staff_callback,
         )
 
     def _create_portal_card(
@@ -294,10 +303,11 @@ class PortalSelector(ctk.CTkFrame):
         accent,
         hover,
         command,
+        demo_command=None,
     ):
         card = ctk.CTkFrame(
             parent,
-            height=380,
+            height=425 if callable(demo_command) else 380,
             fg_color=COLORS["card"],
             corner_radius=20,
             border_width=1,
@@ -385,7 +395,23 @@ class PortalSelector(ctk.CTkFrame):
             text_color="#FFFFFF",
             font=FONTS["button"],
             command=command,
-        ).grid(row=7, column=0, padx=20, pady=(0, 18))
+        ).grid(row=7, column=0, padx=20, pady=(0, 8 if callable(demo_command) else 18))
+
+        if callable(demo_command):
+            ctk.CTkButton(
+                card,
+                text="Quick Demo Access",
+                width=235,
+                height=34,
+                corner_radius=10,
+                fg_color=COLORS["surface_alt"],
+                hover_color=COLORS["border"],
+                text_color=accent,
+                border_width=1,
+                border_color=COLORS["border"],
+                font=("Segoe UI", 12, "bold"),
+                command=demo_command,
+            ).grid(row=8, column=0, padx=20, pady=(0, 14))
 
     def _build_security_notice(self):
         notice = ctk.CTkFrame(
@@ -521,6 +547,9 @@ def show_portal_selector(
     security_staff_callback,
     exit_callback=None,
     manager_setup_required=False,
+    demo_manager_callback=None,
+    demo_resident_callback=None,
+    demo_staff_callback=None,
 ):
     """Clear ``parent`` and display the secure role-selection page."""
 
@@ -534,6 +563,9 @@ def show_portal_selector(
         security_staff_callback=security_staff_callback,
         exit_callback=exit_callback,
         manager_setup_required=manager_setup_required,
+        demo_manager_callback=demo_manager_callback,
+        demo_resident_callback=demo_resident_callback,
+        demo_staff_callback=demo_staff_callback,
     )
     page.pack(
         fill="both",
