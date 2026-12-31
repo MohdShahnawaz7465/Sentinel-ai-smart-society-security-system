@@ -76,6 +76,20 @@
     .badge-warn { background: var(--warning-bg); color: var(--warning); }
     .badge-neutral { background: var(--surface-alt); color: var(--text-secondary); }
     .empty { text-align: center; padding: 36px 16px; color: var(--text-muted); font-size: 14px; background: var(--surface); border: 1px dashed var(--border); border-radius: 12px; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(16px);
+      background: var(--primary); color: #FFFFFF; padding: 10px 16px; border-radius: 10px;
+      font-size: 13px; font-weight: 600; box-shadow: 0 10px 25px rgba(15, 23, 42, 0.18);
+      opacity: 0; pointer-events: none; transition: opacity 0.18s, transform 0.18s; z-index: 80; max-width: 90vw; text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.success { background: var(--success); }
+    .toast.error { background: var(--danger); }
+
+    .divider-link { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-secondary); }
+    .divider-link a { color: var(--success); font-weight: 700; text-decoration: none; }
+    .divider-link a:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
@@ -98,10 +112,16 @@
       <input id="login-id" type="text" placeholder="e.g. gate_guard1" />
 
       <label for="login-pass">Password</label>
-      <input id="login-pass" type="password" placeholder="••••••••" />
+      <input id="login-pass" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter') handleLogin()" />
 
       <div id="login-error" class="error-msg"></div>
       <button id="login-btn" class="btn btn-primary" onclick="handleLogin()">Sign In to Gate Tablet</button>
+      <button id="demo-btn" class="btn btn-outline" style="margin-top:10px; color:var(--success);" onclick="handleDemoLogin()">Live Demo Mode (1-Click Guard Preview)</button>
+
+      <div class="divider-link">
+        <span>Resident of this society?</span>
+        <a href="/">Open Resident Web &rarr;</a>
+      </div>
     </div>
   </div>
 
@@ -129,9 +149,20 @@
     </div>
   </div>
 
+  <div id="toast" class="toast"></div>
+
   <script>
     let guardToken = localStorage.getItem("sentinel_guard_token") || "";
     let activeTab = "qr";
+    let toastTimer = null;
+
+    function showToast(msg, type = "") {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = "toast show" + (type ? " " + type : "");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.classList.remove("show"); }, 3200);
+    }
 
     async function apiFetch(path, options = {}) {
       const headers = Object.assign({ "Content-Type": "application/json" }, options.headers || {});
@@ -165,6 +196,15 @@
       const login_id = document.getElementById("login-id").value.trim();
       const password = document.getElementById("login-pass").value;
 
+      if (!society_id || !society_pin || !login_id || !password) {
+        errBox.textContent = "Please fill in society, PIN, username/phone, and password.";
+        errBox.style.display = "block";
+        return;
+      }
+
+      const btn = document.getElementById("login-btn");
+      btn.disabled = true;
+      btn.textContent = "Verifying...";
       try {
         const res = await apiFetch("/api/guard/login", {
           method: "POST",
@@ -177,6 +217,40 @@
       } catch (e) {
         errBox.textContent = e.message;
         errBox.style.display = "block";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Sign In to Gate Tablet";
+      }
+    }
+
+    async function handleDemoLogin() {
+      const errBox = document.getElementById("login-error");
+      errBox.style.display = "none";
+      const society_id = Number(document.getElementById("society-select").value);
+      if (!society_id) {
+        errBox.textContent = "Please select an active society first.";
+        errBox.style.display = "block";
+        return;
+      }
+      const btn = document.getElementById("demo-btn");
+      btn.disabled = true;
+      btn.textContent = "Loading Demo...";
+      try {
+        const res = await apiFetch("/api/demo/guard-login", {
+          method: "POST",
+          body: JSON.stringify({ society_id })
+        });
+        const data = await res.json();
+        guardToken = data.token;
+        localStorage.setItem("sentinel_guard_token", guardToken);
+        enterPortal(data.guard, data.society);
+        showToast("Signed in via Live Demo Mode", "success");
+      } catch (e) {
+        errBox.textContent = e.message;
+        errBox.style.display = "block";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Live Demo Mode (1-Click Guard Preview)";
       }
     }
 
@@ -228,7 +302,7 @@
               <button class="btn btn-outline" style="margin-top:8px;" onclick="stopCameraScanner()">Stop Camera</button>
             </div>
             <label for="qr-input">QR Payload or Visitor ID</label>
-            <input id="qr-input" type="text" placeholder="GUEST|47 or 47" />
+            <input id="qr-input" type="text" placeholder="GUEST|47 or 47" onkeydown="if(event.key==='Enter') verifyQr()" />
             <button class="btn btn-primary" onclick="verifyQr()">Verify Pass &amp; Approval</button>
           </div>
           <div id="qr-result"></div>`;
@@ -248,7 +322,7 @@
       const video = document.getElementById("qr-video");
       const statusEl = document.getElementById("cam-status");
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        alert("Live camera requires HTTPS or localhost. Use 'Photo QR Scan' on HTTP Wi-Fi.");
+        showToast("Live camera requires HTTPS or localhost. Use 'Photo QR Scan' on HTTP Wi-Fi.", "error");
         return;
       }
       try {
@@ -289,7 +363,7 @@
           }
         }, 700);
       } catch (e) {
-        alert("Camera unavailable (" + e.message + "). Try 'Photo QR Scan' instead.");
+        showToast("Camera unavailable (" + e.message + "). Try 'Photo QR Scan' instead.", "error");
       }
     }
 
@@ -324,10 +398,10 @@
           if (data.detected && data.qr_data) {
             onQrDetected(data.qr_data);
           } else {
-            alert("No valid QR code found in that image. Try again closer.");
+            showToast("No valid QR code found in that image. Try again closer.", "error");
           }
         } catch (e) {
-          alert("QR decode failed: " + e.message);
+          showToast("QR decode failed: " + e.message, "error");
         }
       };
       reader.readAsDataURL(file);
@@ -373,16 +447,18 @@
           body: JSON.stringify({ visitor_id })
         });
         const data = await res.json();
-        alert("Entry Allowed: " + (data.detail || "Visitor admitted."));
+        showToast("Entry Allowed: " + (data.detail || "Visitor admitted."), "success");
         verifyQr();
       } catch (e) {
-        alert(e.message);
+        showToast(e.message, "error");
       }
     }
 
     async function renderSos(box) {
       const res = await apiFetch("/api/guard/sos");
       const { sos } = await res.json();
+      const sosTab = document.getElementById("tab-sos");
+      if (sosTab) sosTab.textContent = sos.length ? `Active SOS (${sos.length})` : "Active SOS";
       if (!sos.length) {
         box.innerHTML = '<div class="empty">No active Emergency SOS alerts.</div>';
         return;
