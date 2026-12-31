@@ -52,6 +52,7 @@ from pages.society_registration import show_society_registration
 from database.society_access_db import portal_society_available
 from database.gate_camera_db import authorize_gate_camera
 from database.society_session import set_current_society, clear_current_society
+from database.staff_work_scope import _owner_condition
 from database.profile_update_scope import pending_profile_update_count
 from database.visit_request_scope import pending_visit_request_count
 from pages.society_admin_profile import show_society_admin_profile
@@ -1072,14 +1073,13 @@ def demo_open_resident():
     try:
         cur = conn.cursor()
         cur.execute(
-            """
-            SELECT id, name, flat
+            f"""
+            SELECT id, name, flat_number
             FROM residents
-            WHERE society_id = ?
+            WHERE {_owner_condition('residents', 'residents')}
             ORDER BY CASE WHEN UPPER(COALESCE(status, '')) = 'ACTIVE' THEN 0 ELSE 1 END, id ASC
             LIMIT 1
-            """,
-            (selected_society["id"],),
+            """
         )
         row = cur.fetchone()
     finally:
@@ -1110,14 +1110,13 @@ def demo_open_staff():
     try:
         cur = conn.cursor()
         cur.execute(
-            """
-            SELECT id, name, phone, shift, staff_group, staff_type, account_status, status
+            f"""
+            SELECT id, name, phone, shift, status
             FROM security_staff
-            WHERE society_id = ?
+            WHERE {_owner_condition('security_staff', 'security_staff')}
             ORDER BY CASE WHEN UPPER(COALESCE(status, '')) = 'ACTIVE' THEN 0 ELSE 1 END, id ASC
             LIMIT 1
-            """,
-            (selected_society["id"],),
+            """
         )
         row = cur.fetchone()
     finally:
@@ -1135,10 +1134,10 @@ def demo_open_staff():
         "name": row[1],
         "phone": row[2] or "",
         "shift": row[3] or "Day",
-        "staff_group": row[4] or "SECURITY",
-        "staff_type": row[5] or "Security Guard",
-        "account_status": row[6] or "ACTIVE",
-        "staff_status": row[7] or "ACTIVE",
+        "staff_group": "SECURITY",
+        "staff_type": "Security Guard",
+        "account_status": "ACTIVE",
+        "staff_status": row[4] or "ACTIVE",
     }
     prepare_auth_layout()
     show_security_staff_portal(
