@@ -50,6 +50,7 @@ from database.society_session import (
     get_current_society,
     set_current_society,
 )
+from database.staff_work_scope import _owner_condition
 from database.visit_request_scope import (
     active_guest_pass_on,
     child_condition,
@@ -125,6 +126,10 @@ class ResidentLoginRequest(BaseModel):
     society_pin: str = Field(..., min_length=4, max_length=12)
     login_id: str = Field(..., min_length=3, max_length=120)
     password: str = Field(..., min_length=1, max_length=128)
+
+
+class DemoLoginRequest(BaseModel):
+    society_id: int = Field(..., gt=0)
 
 
 class RejectRequestBody(BaseModel):
@@ -276,6 +281,64 @@ def resident_login(body: ResidentLoginRequest):
                 "role": account[6],
             },
         }
+
+
+@app.post("/api/demo/resident-login")
+def demo_resident_login(body: DemoLoginRequest):
+    society = get_society(body.society_id)
+    if not society or str(society.get("status", "")).upper() != "ACTIVE":
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Active society not found.",
+        )
+
+    with society_scope(body.society_id):
+        conn = get_connection()
+        try:
+            cur = conn.cursor()
+            cur.execute(
+                f"""
+                SELECT id, name, flat_number, phone, email, block
+                FROM residents
+                WHERE {_owner_condition('residents', 'residents')}
+                ORDER BY CASE WHEN UPPER(COALESCE(status, '')) = 'ACTIVE' THEN 0 ELSE 1 END, id ASC
+                LIMIT 1
+                """
+            )
+            row = cur.fetchone()
+        finally:
+            conn.close()
+
+    if not row:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No resident record found in this society for demo.",
+        )
+
+    token = create_resident_token(
+        resident_id=row[0],
+        society_id=body.society_id,
+        flat_number=row[2],
+        name=row[1],
+    )
+    return {
+        "token": token,
+        "demo": True,
+        "society": {
+            "id": body.society_id,
+            "name": society["name"],
+            "society_code": society["society_code"],
+        },
+        "resident": {
+            "id": row[0],
+            "name": row[1],
+            "flat_number": row[2],
+            "phone": row[3] or "",
+            "email": row[4] or "",
+            "block": row[5] or "",
+            "role": "Resident",
+        },
+    }
 
 
 # ==========================================================
@@ -777,6 +840,62 @@ def guard_login(body: GuardLoginRequest):
                 "role": staff[6] or "Security",
             },
         }
+
+
+@app.post("/api/demo/guard-login")
+def demo_guard_login(body: DemoLoginRequest):
+    society = get_society(body.society_id)
+    if not society or str(society.get("status", "")).upper() != "ACTIVE":
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Active society not found.",
+        )
+
+    with society_scope(body.society_id):
+        conn = get_connection()
+        try:
+            cur = conn.cursor()
+            cur.execute(
+                f"""
+                SELECT id, name, phone, shift
+                FROM security_staff
+                WHERE {_owner_condition('security_staff', 'security_staff')}
+                ORDER BY CASE WHEN UPPER(COALESCE(status, '')) = 'ACTIVE' THEN 0 ELSE 1 END, id ASC
+                LIMIT 1
+                """
+            )
+            row = cur.fetchone()
+        finally:
+            conn.close()
+
+    if not row:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No security staff record found in this society for demo.",
+        )
+
+    token = create_guard_token(
+        staff_id=row[0],
+        society_id=body.society_id,
+        name=row[1],
+        role="Security",
+    )
+    return {
+        "token": token,
+        "demo": True,
+        "society": {
+            "id": body.society_id,
+            "name": society["name"],
+            "society_code": society["society_code"],
+        },
+        "guard": {
+            "staff_id": row[0],
+            "name": row[1],
+            "phone": row[2] or "",
+            "shift": row[3] or "Day",
+            "role": "Security",
+        },
+    }
 
 
 @app.get("/api/guard/me")
