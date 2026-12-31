@@ -80,14 +80,15 @@ class CompanionAuthAndApiTests(unittest.TestCase):
 
     def test_guard_token_and_portal_and_qr_parser(self):
         gtok = create_guard_token(staff_id=7, society_id=1, name="Guard One")
-        self.assertIsNone(verify_resident_token(gtok) if False else None)
+        self.assertIsNone(verify_resident_token(gtok))
         payload = verify_guard_token(gtok)
         self.assertIsNotNone(payload)
         self.assertEqual(payload["gid"], 7)
         self.assertEqual(payload["scope"], "guard")
 
-        # Resident token must not pass guard verification
+        # Resident token must not pass guard verification and carries resident scope
         rtok = create_resident_token(resident_id=7, society_id=1, flat_number="A-1", name="Res")
+        self.assertEqual(verify_resident_token(rtok)["scope"], "resident")
         self.assertIsNone(verify_guard_token(rtok))
 
         with self.assertRaises(HTTPException) as ctx:
