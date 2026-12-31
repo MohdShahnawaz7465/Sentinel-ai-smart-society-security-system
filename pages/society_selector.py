@@ -19,6 +19,7 @@ class SocietySelector(ctk.CTkFrame):
         exit_callback=None,
         database_path=None,
         create_callback=None,
+        demo_callback=None,
     ):
         super().__init__(parent, fg_color=COLORS["app_bg"])
 
@@ -28,15 +29,21 @@ class SocietySelector(ctk.CTkFrame):
         self.success_callback = success_callback
         self.database_path = database_path
         self.create_callback = create_callback
+        self.demo_callback = demo_callback
         self.societies = {}
 
-        # Centering grid structure (never stretches edge-to-edge)
-        self.grid_columnconfigure(0, weight=1)
-        self.grid_rowconfigure(0, weight=1)
+        # Scrollable outer wrapper so the card never clips on smaller screens
+        scroll_host = ctk.CTkScrollableFrame(
+            self,
+            fg_color=COLORS["app_bg"],
+            corner_radius=0,
+        )
+        scroll_host.pack(fill="both", expand=True)
+        scroll_host.grid_columnconfigure(0, weight=1)
 
         # Centered container frame
-        container = ctk.CTkFrame(self, fg_color="transparent")
-        container.grid(row=0, column=0, padx=20, pady=20)
+        container = ctk.CTkFrame(scroll_host, fg_color="transparent")
+        container.grid(row=0, column=0, padx=20, pady=12)
 
         # Sleek professional card with fixed modern width
         card = ctk.CTkFrame(
@@ -47,11 +54,11 @@ class SocietySelector(ctk.CTkFrame):
             border_color=COLORS["border"],
             width=500,
         )
-        card.pack(padx=16, pady=16)
+        card.pack(padx=16, pady=8)
 
         # Brand header
         header_frame = ctk.CTkFrame(card, fg_color="transparent")
-        header_frame.pack(fill="x", padx=32, pady=(28, 16))
+        header_frame.pack(fill="x", padx=32, pady=(20, 12))
 
         _sel_logo = get_brand_logo((54, 54))
         logo_label = ctk.CTkLabel(
@@ -221,18 +228,35 @@ class SocietySelector(ctk.CTkFrame):
             form_frame,
             text="Unlock Society Portals",
             command=self._unlock,
-            height=46,
+            height=44,
             font=("Segoe UI", 14, "bold"),
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
             text_color="#FFFFFF",
             corner_radius=10,
         )
-        self.continue_button.pack(fill="x", pady=(0, 16))
+        self.continue_button.pack(fill="x", pady=(0, 8))
+
+        # 4b. Interactive Demo Mode (Explore all 3 portals without typing PIN/passwords)
+        if callable(demo_callback):
+            self.demo_btn = ctk.CTkButton(
+                form_frame,
+                text="Live Demo Mode (Explore All 3 Portals)",
+                command=self._launch_demo,
+                height=42,
+                font=("Segoe UI", 13, "bold"),
+                fg_color=COLORS["surface_alt"],
+                hover_color=COLORS["border"],
+                border_width=1,
+                border_color=COLORS["primary_soft"],
+                text_color=COLORS["primary_soft"],
+                corner_radius=10,
+            )
+            self.demo_btn.pack(fill="x", pady=(0, 14))
 
         # 5. Clean Divider
         divider = ctk.CTkFrame(form_frame, fg_color="transparent")
-        divider.pack(fill="x", pady=(0, 16))
+        divider.pack(fill="x", pady=(0, 12))
         divider.columnconfigure(0, weight=1)
         divider.columnconfigure(1, weight=0)
         divider.columnconfigure(2, weight=1)
@@ -252,7 +276,7 @@ class SocietySelector(ctk.CTkFrame):
                 form_frame,
                 text="＋  Register New Society + First Manager",
                 command=create_callback,
-                height=44,
+                height=42,
                 font=("Segoe UI", 13, "bold"),
                 fg_color=COLORS["surface"],
                 hover_color=COLORS["surface_alt"],
@@ -261,7 +285,7 @@ class SocietySelector(ctk.CTkFrame):
                 text_color=COLORS["text"],
                 corner_radius=10,
             )
-            self.create_btn.pack(fill="x", pady=(0, 12))
+            self.create_btn.pack(fill="x", pady=(0, 10))
 
         # 7. Exit Button
         if callable(exit_callback):
@@ -300,6 +324,13 @@ class SocietySelector(ctk.CTkFrame):
             self.continue_button.configure(state="disabled")
             self.status.configure(text=str(error), text_color=COLORS["danger"])
 
+    def _launch_demo(self):
+        if not callable(self.demo_callback):
+            return
+        society_id = self.societies.get(self.selector.get())
+        society = get_society(society_id, self.database_path) if society_id is not None else None
+        self.demo_callback(society)
+
     def _unlock(self):
         society_id = self.societies.get(self.selector.get())
         pin = self.pin.get()
@@ -337,6 +368,7 @@ def show_society_selector(
     exit_callback=None,
     database_path=None,
     create_callback=None,
+    demo_callback=None,
 ):
     frame = SocietySelector(
         parent,
@@ -345,6 +377,7 @@ def show_society_selector(
         exit_callback,
         database_path,
         create_callback,
+        demo_callback,
     )
     frame.pack(fill="both", expand=True)
     return frame
