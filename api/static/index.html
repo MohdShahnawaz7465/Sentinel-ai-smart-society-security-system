@@ -86,6 +86,21 @@
     .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
     .modal-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 22px; width: 100%; max-width: 360px; text-align: center; }
     .qr-img { width: 220px; height: 220px; margin: 14px auto; border: 1px solid var(--border); border-radius: 10px; padding: 8px; background: #FFFFFF; object-fit: contain; }
+
+    /* Toast */
+    .toast {
+      position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(16px);
+      background: var(--primary); color: #FFFFFF; padding: 10px 16px; border-radius: 10px;
+      font-size: 13px; font-weight: 600; box-shadow: 0 10px 25px rgba(15, 23, 42, 0.18);
+      opacity: 0; pointer-events: none; transition: opacity 0.18s, transform 0.18s; z-index: 80; max-width: 90vw; text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.success { background: var(--success); }
+    .toast.error { background: var(--danger); }
+
+    .divider-link { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-secondary); }
+    .divider-link a { color: var(--indigo); font-weight: 700; text-decoration: none; }
+    .divider-link a:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
@@ -109,10 +124,16 @@
       <input id="login-id" type="text" placeholder="e.g. 9876543210" />
 
       <label for="login-pass">Password</label>
-      <input id="login-pass" type="password" placeholder="••••••••" />
+      <input id="login-pass" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter') handleLogin()" />
 
       <div id="login-error" class="error-msg"></div>
       <button id="login-btn" class="btn btn-primary" onclick="handleLogin()">Sign In to Flat Portal</button>
+      <button id="demo-btn" class="btn btn-outline" style="margin-top:10px; color:var(--indigo);" onclick="handleDemoLogin()">Live Demo Mode (1-Click Preview)</button>
+
+      <div class="divider-link">
+        <span>Gate Security Staff?</span>
+        <a href="/guard">Open Guard Portal &rarr;</a>
+      </div>
     </div>
   </div>
 
@@ -149,14 +170,29 @@
       <h2 id="qr-title" style="font-size:17px;">Digital Guest Pass</h2>
       <p id="qr-sub" class="subtitle" style="margin-bottom:6px;"></p>
       <img id="qr-image" class="qr-img" alt="Guest Pass QR" />
-      <button class="btn btn-primary" onclick="document.getElementById('qr-modal').style.display='none'">Done</button>
+      <div class="actions" style="margin-top:6px;">
+        <a id="qr-download" class="btn btn-outline" download="guest-pass-qr.png" href="#">Download QR</a>
+        <button class="btn btn-primary" style="margin-top:0;" onclick="hideQrModal()">Done</button>
+      </div>
     </div>
   </div>
+
+  <div id="toast" class="toast"></div>
 
   <script>
     let authToken = localStorage.getItem("sentinel_token") || "";
     let activeTab = "requests";
     let pollTimer = null;
+    let toastTimer = null;
+    let currentQrUrl = null;
+
+    function showToast(msg, type = "") {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = "toast show" + (type ? " " + type : "");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.classList.remove("show"); }, 3200);
+    }
 
     async function apiFetch(path, options = {}) {
       const headers = Object.assign({ "Content-Type": "application/json" }, options.headers || {});
@@ -223,6 +259,37 @@
       }
     }
 
+    async function handleDemoLogin() {
+      const errBox = document.getElementById("login-error");
+      errBox.style.display = "none";
+      const society_id = Number(document.getElementById("society-select").value);
+      if (!society_id) {
+        errBox.textContent = "Please select an active society first.";
+        errBox.style.display = "block";
+        return;
+      }
+      const btn = document.getElementById("demo-btn");
+      btn.disabled = true;
+      btn.textContent = "Loading Demo...";
+      try {
+        const res = await apiFetch("/api/demo/resident-login", {
+          method: "POST",
+          body: JSON.stringify({ society_id })
+        });
+        const data = await res.json();
+        authToken = data.token;
+        localStorage.setItem("sentinel_token", authToken);
+        enterPortal(data.resident, data.society);
+        showToast("Signed in via Live Demo Mode", "success");
+      } catch (e) {
+        errBox.textContent = e.message;
+        errBox.style.display = "block";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Live Demo Mode (1-Click Preview)";
+      }
+    }
+
     function enterPortal(resident, society) {
       document.getElementById("login-view").style.display = "none";
       document.getElementById("portal-view").style.display = "block";
@@ -265,8 +332,10 @@
     async function renderRequests(box) {
       const res = await apiFetch("/api/resident/requests");
       const { requests } = await res.json();
+      const tabBtn = document.getElementById("tab-requests");
+      if (tabBtn) tabBtn.textContent = requests.length ? `Approvals (${requests.length})` : "Approvals";
       if (!requests.length) {
-        box.innerHTML = '<div class="empty">✅ No pending gate visitor requests for your flat.</div>';
+        box.innerHTML = '<div class="empty">No pending gate visitor requests for your flat.</div>';
         return;
       }
       box.innerHTML = requests.map(r => `
@@ -296,11 +365,12 @@
         const res = await apiFetch(`/api/resident/requests/${requestId}/${action}`, { method: "POST", body: "{}" });
         const data = await res.json();
         await refreshCurrentTab();
+        showToast(action === "approve" ? "Visitor approved" : "Visitor declined", action === "approve" ? "success" : "");
         if (action === "approve" && data.qr_generated && data.guest_pass_id) {
           openQrModal(data.guest_pass_id, data.visitor_name);
         }
       } catch (e) {
-        alert(e.message);
+        showToast(e.message, "error");
       }
     }
 
@@ -340,7 +410,7 @@
       const guest_name = document.getElementById("inv-name").value.trim();
       const phone = document.getElementById("inv-phone").value.trim();
       const purpose = document.getElementById("inv-purpose").value.trim() || "Pre-invited Guest";
-      if (!guest_name) { alert("Please enter guest name."); return; }
+      if (!guest_name) { showToast("Please enter guest name.", "error"); return; }
       try {
         const res = await apiFetch("/api/resident/guests/invite", {
           method: "POST",
@@ -348,11 +418,12 @@
         });
         const data = await res.json();
         await refreshCurrentTab();
+        showToast("Digital Guest Pass generated", "success");
         if (data.qr_generated && data.guest_pass_id) {
           openQrModal(data.guest_pass_id, data.visitor_name);
         }
       } catch (e) {
-        alert(e.message);
+        showToast(e.message, "error");
       }
     }
 
@@ -361,7 +432,7 @@
       const { complaints } = await res.json();
       const sosCard = `
         <div class="item-card" style="border-color:#FECACA;">
-          <div class="item-title" style="color:var(--danger); margin-bottom:4px;">🚨 Emergency SOS Alert</div>
+          <div class="item-title" style="color:var(--danger); margin-bottom:4px;">Emergency SOS Alert</div>
           <div class="item-sub" style="margin-bottom:8px;">Dispatch immediate alert to gate security &amp; society manager.</div>
           <label for="sos-type">Emergency Type</label>
           <select id="sos-type">
@@ -376,7 +447,7 @@
         </div>`;
       const compCard = `
         <div class="item-card">
-          <div class="item-title" style="margin-bottom:4px;">📝 Raise Maintenance Complaint</div>
+          <div class="item-title" style="margin-bottom:4px;">Raise Maintenance Complaint</div>
           <label for="comp-sub">Subject</label>
           <input id="comp-sub" type="text" placeholder="e.g. Water leakage in bathroom" />
           <label for="comp-desc">Description</label>
@@ -397,32 +468,33 @@
     async function submitSos() {
       const emergency_type = document.getElementById("sos-type").value;
       const description = document.getElementById("sos-desc").value.trim();
-      if (description.length < 5) { alert("Please describe the emergency (at least 5 characters)."); return; }
+      if (description.length < 5) { showToast("Please describe the emergency (at least 5 characters).", "error"); return; }
       try {
         const res = await apiFetch("/api/resident/sos", {
           method: "POST",
           body: JSON.stringify({ emergency_type, description })
         });
         const data = await res.json();
-        alert("Emergency SOS Dispatched! Alert ID: #" + data.sos_id);
+        showToast("Emergency SOS Dispatched! Alert #" + data.sos_id, "success");
         document.getElementById("sos-desc").value = "";
       } catch (e) {
-        alert(e.message);
+        showToast(e.message, "error");
       }
     }
 
     async function submitComplaint() {
       const subject = document.getElementById("comp-sub").value.trim();
       const description = document.getElementById("comp-desc").value.trim();
-      if (!subject || description.length < 5) { alert("Please enter subject and description."); return; }
+      if (!subject || description.length < 5) { showToast("Please enter subject and description.", "error"); return; }
       try {
         await apiFetch("/api/resident/complaints", {
           method: "POST",
           body: JSON.stringify({ subject, description })
         });
+        showToast("Complaint submitted to Manager", "success");
         await refreshCurrentTab();
       } catch (e) {
-        alert(e.message);
+        showToast(e.message, "error");
       }
     }
 
@@ -439,7 +511,7 @@
         html += `
           <div class="item-card">
             <div class="item-top">
-              <div class="item-title">📢 ${escapeHtml(a.title)}</div>
+              <div class="item-title">${escapeHtml(a.title)}</div>
               <span class="badge badge-neutral">${escapeHtml(a.category)}</span>
             </div>
             <div class="item-sub">${escapeHtml(a.message)}</div>
@@ -449,7 +521,7 @@
         html += `
           <div class="item-card">
             <div class="item-top">
-              <div class="item-title">🔔 ${escapeHtml(n.title)}</div>
+              <div class="item-title">${escapeHtml(n.title)}</div>
               <span class="badge badge-neutral">${escapeHtml(n.type)}</span>
             </div>
             <div class="item-sub">${escapeHtml(n.message)}</div>
@@ -462,17 +534,26 @@
       try {
         const res = await apiFetch(`/api/resident/passes/${passId}/qr`);
         const blob = await res.blob();
+        if (currentQrUrl) URL.revokeObjectURL(currentQrUrl);
+        currentQrUrl = URL.createObjectURL(blob);
         document.getElementById("qr-title").textContent = visitorName || "Guest Pass";
         document.getElementById("qr-sub").textContent = `Pass #${passId} • Show at Main Gate`;
-        document.getElementById("qr-image").src = URL.createObjectURL(blob);
+        document.getElementById("qr-image").src = currentQrUrl;
+        const dl = document.getElementById("qr-download");
+        dl.href = currentQrUrl;
+        dl.download = `sentinel-pass-${passId}.png`;
         document.getElementById("qr-modal").style.display = "flex";
       } catch (e) {
-        alert("Unable to load QR image: " + e.message);
+        showToast("Unable to load QR image: " + e.message, "error");
       }
     }
 
+    function hideQrModal() {
+      document.getElementById("qr-modal").style.display = "none";
+    }
+
     function closeQrModal(e) {
-      if (e.target.id === "qr-modal") document.getElementById("qr-modal").style.display = "none";
+      if (e.target.id === "qr-modal") hideQrModal();
     }
 
     function escapeHtml(str) {
