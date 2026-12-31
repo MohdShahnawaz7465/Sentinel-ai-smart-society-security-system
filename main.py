@@ -25,6 +25,7 @@ from pages.resident_update_requests import show_resident_update_requests
 from pages.blacklist import show_blacklist_page
 from pages.security_staff import show_security_staff
 from pages.security_staff_login import show_security_staff_login
+from pages.security_staff_portal import show_security_staff_portal
 from pages.security_staff_activity import show_security_staff_activity
 from pages.staff_registration_requests import (
     show_staff_registration_requests,
@@ -36,6 +37,7 @@ from pages.gate_shift_management import show_gate_shift_management
 from pages.incident_patrol_management import show_incident_patrol_management
 from database.society_admin_account_db import (
     clear_active_admin_session,
+    get_society_admin,
     log_society_admin_logout,
     set_active_admin_session,
     society_admin_exists,
@@ -111,6 +113,7 @@ RECOGNITION_SCRIPT = os.path.join(
 background_processes = {}
 current_admin_session = None
 selected_society = None
+demo_mode_active = False
 gate_stop_pending = False
 app_logger = install_global_exception_handler()
 
@@ -926,19 +929,21 @@ def show_new_society_registration():
 
 def show_society_selection():
     """Clear society and Manager sessions and request a new Society PIN."""
-    global selected_society, current_admin_session
+    global selected_society, current_admin_session, demo_mode_active
     if gate_camera_running():
         stop_gate_camera(after_stop=show_society_selection)
         return
 
     clear_current_society()
     selected_society = None
+    demo_mode_active = False
     current_admin_session = None
     clear_active_admin_session()
     prepare_auth_layout()
     show_society_selector(auth_frame, open_selected_society,
                           show_society_configuration, close_application,
-                          create_callback=show_new_society_registration)
+                          create_callback=show_new_society_registration,
+                          demo_callback=enter_demo_mode)
 
 
 def show_society_configuration():
@@ -957,12 +962,28 @@ def show_society_configuration():
 
 
 def open_selected_society(society):
-    global selected_society
+    global selected_society, demo_mode_active
     if not society or not portal_society_available(society["id"]):
         show_society_selection()
         return
     set_current_society(society["id"])
     selected_society = society
+    demo_mode_active = False
+    show_portal_selection()
+
+
+def enter_demo_mode(society=None):
+    """Open the 3-portal selector in Live Demo Mode without requiring a Society PIN."""
+    global selected_society, demo_mode_active
+    if not society or not portal_society_available(society["id"]):
+        messagebox.showinfo(
+            "Live Demo Mode",
+            "Please select an active society from the list to launch Live Demo Mode.",
+        )
+        return
+    set_current_society(society["id"])
+    selected_society = society
+    demo_mode_active = True
     show_portal_selection()
 
 
@@ -988,8 +1009,11 @@ def show_portal_selection():
 
     society_bar = ctk.CTkFrame(auth_frame, fg_color=COLORS["surface"], corner_radius=10, border_width=1, border_color=COLORS["border"])
     society_bar.pack(fill="x", padx=12, pady=(8, 0))
+    society_title = f"{selected_society['name']} | {selected_society['society_code']}"
+    if demo_mode_active:
+        society_title += "   •   LIVE DEMO MODE (Quick Portal Preview)"
     ctk.CTkLabel(society_bar,
-                 text=f"{selected_society['name']} | {selected_society['society_code']}",
+                 text=society_title,
                  font=FONTS["body_bold"]).pack(side="left", padx=16, pady=12)
     ctk.CTkButton(society_bar, text="Lock Society", command=show_society_selection,
                   width=120).pack(side="right", padx=12, pady=8)
@@ -1010,6 +1034,117 @@ def show_portal_selection():
         security_staff_callback=show_security_staff_entry,
         exit_callback=close_application,
         manager_setup_required=setup_required,
+        demo_manager_callback=demo_open_manager if demo_mode_active else None,
+        demo_resident_callback=demo_open_resident if demo_mode_active else None,
+        demo_staff_callback=demo_open_staff if demo_mode_active else None,
+    )
+
+
+def demo_open_manager():
+    """Open the Society Manager dashboard directly in Live Demo Mode."""
+    if not society_access_ready():
+        show_society_selection()
+        return
+
+    try:
+        admin_session = get_society_admin()
+    except Exception as error:
+        messagebox.showerror("Demo Mode Error", f"Unable to load demo Manager.\n\n{error}")
+        return
+
+    if admin_session:
+        open_manager_dashboard(admin_session)
+    else:
+        messagebox.showinfo(
+            "Live Demo Mode",
+            "No Manager account exists for this society yet. Opening Manager Setup.",
+        )
+        show_manager_setup()
+
+
+def demo_open_resident():
+    """Open the first active Resident portal directly in Live Demo Mode."""
+    if not society_access_ready():
+        show_society_selection()
+        return
+
+    conn = get_connection()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            """
+            SELECT id, name, flat
+            FROM residents
+            WHERE society_id = ?
+            ORDER BY CASE WHEN UPPER(COALESCE(status, '')) = 'ACTIVE' THEN 0 ELSE 1 END, id ASC
+            LIMIT 1
+            """,
+            (selected_society["id"],),
+        )
+        row = cur.fetchone()
+    finally:
+        conn.close()
+
+    if not row:
+        messagebox.showinfo(
+            "Live Demo Mode",
+            "No Resident records found in this society yet. Add a Resident in Manager Portal first.",
+        )
+        return
+
+    prepare_auth_layout()
+    show_resident_portal(
+        auth_frame,
+        (row[0], row[1], row[2]),
+        logout_callback=show_portal_selection,
+    )
+
+
+def demo_open_staff():
+    """Open the first active Society Staff portal directly in Live Demo Mode."""
+    if not society_access_ready():
+        show_society_selection()
+        return
+
+    conn = get_connection()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            """
+            SELECT id, name, phone, shift, staff_group, staff_type, account_status, status
+            FROM security_staff
+            WHERE society_id = ?
+            ORDER BY CASE WHEN UPPER(COALESCE(status, '')) = 'ACTIVE' THEN 0 ELSE 1 END, id ASC
+            LIMIT 1
+            """,
+            (selected_society["id"],),
+        )
+        row = cur.fetchone()
+    finally:
+        conn.close()
+
+    if not row:
+        messagebox.showinfo(
+            "Live Demo Mode",
+            "No Society Staff records found in this society yet. Add Staff in Manager Portal first.",
+        )
+        return
+
+    staff_session = {
+        "staff_id": row[0],
+        "name": row[1],
+        "phone": row[2] or "",
+        "shift": row[3] or "Day",
+        "staff_group": row[4] or "SECURITY",
+        "staff_type": row[5] or "Security Guard",
+        "account_status": row[6] or "ACTIVE",
+        "staff_status": row[7] or "ACTIVE",
+    }
+    prepare_auth_layout()
+    show_security_staff_portal(
+        auth_frame,
+        staff_session,
+        logout_callback=show_portal_selection,
     )
 
 
