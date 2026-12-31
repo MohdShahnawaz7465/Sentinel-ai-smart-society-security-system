@@ -251,8 +251,6 @@ class UnknownLogScopeTests(unittest.TestCase):
         self.assertEqual(registry.get_record_society('unknown_logs', key, self.path), self.a)
 
     def incident_helpers(self):
-        if not (ROOT / 'unknown/save_unknown.py').exists():
-            self.skipTest('unknown/save_unknown.py is not present in this repository checkout')
         context = dict(get_connection=self.connect, begin_unknown_capture=scope.begin_unknown_capture,
                        map_unknown=scope.map_unknown, unknown_condition=scope.unknown_condition,
                        datetime=datetime, DEFAULT_GATE='Main Gate', save_snapshot=Mock(return_value=self.capture),
