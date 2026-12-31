@@ -36,6 +36,7 @@ def create_resident_token(
         "sid": int(society_id),
         "flat": str(flat_number or ""),
         "name": str(name or ""),
+        "scope": "resident",
         "exp": int(time.time()) + int(ttl_seconds),
     }
     raw = json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
@@ -55,6 +56,8 @@ def verify_resident_token(token: Optional[str]) -> Optional[Dict[str, Any]]:
         if not hmac.compare_digest(expected_sig, actual_sig):
             return None
         payload = json.loads(_b64_decode(body).decode("utf-8"))
+        if payload.get("scope") not in (None, "resident"):
+            return None
         if int(payload.get("exp", 0)) < int(time.time()):
             return None
         if int(payload.get("rid", 0)) <= 0 or int(payload.get("sid", 0)) <= 0:
