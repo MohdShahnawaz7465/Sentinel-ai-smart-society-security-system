@@ -57,7 +57,9 @@ label_map*.json
 
 # Runtime images, visitor passes and personal attachments
 /snapshots/
-/unknown/
+/unknown/*
+!/unknown/__init__.py
+!/unknown/save_unknown.py
 /unknown_faces/
 /gate_pass/qrcodes/
 /society_documents/
